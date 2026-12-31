@@ -61,6 +61,46 @@ void main() {
   );
 
   testWidgets(
+    'add skill form validates a required name',
+    (tester) async {
+      await tester.pumpWidget(_appWithSkills(const []));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Add skill'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+
+      expect(find.text('Enter a skill name.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'tapping a skill opens the edit form with existing values',
+    (tester) async {
+      await tester.pumpWidget(
+        _appWithSkills([
+          const Skill(
+            id: 'dart',
+            name: 'Dart',
+            category: 'Programming',
+          ),
+        ]),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Dart'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit skill'), findsOneWidget);
+      final nameField = tester.widget<TextFormField>(
+        find.byType(TextFormField).first,
+      );
+      expect(nameField.controller?.text, 'Dart');
+    },
+  );
+
+  testWidgets(
     'bottom navigation switches between all four destinations',
     (tester) async {
       await tester.pumpWidget(_appWithSkills(const []));

@@ -32,6 +32,7 @@ lib/
 │   └── prerequisite_link.dart
 ├── providers/
 │   ├── skill_database_provider.dart
+│   ├── skill_list_provider.dart
 │   └── skill_repository_provider.dart
 ├── repositories/
 │   ├── skill_repository.dart
@@ -41,7 +42,10 @@ lib/
 │   ├── learning_sequence.dart
 │   └── prerequisite_validator.dart
 ├── screens/
+│   └── skills_screen.dart
 └── widgets/
+    ├── skill_card.dart
+    └── skill_form_dialog.dart
 ```
 
 Add graph logic alongside the skill feature when learning-sequence behavior is
@@ -86,12 +90,13 @@ PrerequisiteLink
 Use a bottom navigation bar with **Skills**, **Map**, **Path**, and
 **Settings** destinations. The Skills destination lists saved skills as cards
 and shows a friendly empty state when the list is empty; it will also own the
-**Add skill** action. Map shows prerequisite relationships; Path shows the
-target-specific learning sequence; Settings holds app preferences. Each skill
-card shows category, level, notes, and understanding state. The add/edit form
-includes a multi-select prerequisite picker that excludes the skill itself.
-The sequence screen shows the topologically ordered skills and lets users mark
-each understood.
+**Add skill** action. Its add/edit dialog requires a non-empty skill name and
+captures category, level, and notes. Map shows prerequisite relationships;
+Path shows the target-specific learning sequence; Settings holds app
+preferences. Each skill card shows category, level, notes, and understanding
+state. Prerequisite selection belongs in a separate flow that rejects
+self-links and cycles. The sequence screen shows the topologically ordered
+skills and lets users mark each understood.
 
 This list-based presentation keeps the first version easy to use and test.
 Drawn graph visualization, search, and filtering can be added later without

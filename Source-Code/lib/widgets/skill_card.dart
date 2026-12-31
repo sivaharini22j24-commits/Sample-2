@@ -5,10 +5,12 @@ import '../models/skill.dart';
 class SkillCard extends StatelessWidget {
   const SkillCard({
     required this.skill,
+    required this.onTap,
     super.key,
   });
 
   final Skill skill;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -20,6 +22,7 @@ class SkillCard extends StatelessWidget {
 
     return Card(
       child: ListTile(
+        onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 8,
@@ -54,7 +57,9 @@ class SkillCard extends StatelessWidget {
               ),
         trailing: Chip(
           avatar: Icon(
-            skill.understood ? Icons.check_circle_outline : Icons.school_outlined,
+            skill.understood
+                ? Icons.check_circle_outline
+                : Icons.school_outlined,
             size: 18,
           ),
           label: Text(skill.understood ? 'Understood' : 'Learning'),
