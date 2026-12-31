@@ -1,13 +1,22 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:rainwater_calculator/app.dart';
+import 'package:rainwater_calculator/main.dart';
 
 void main() {
-  testWidgets('App shell renders navigation', (tester) async {
-    await tester.pumpWidget(const RainWaterApp());
-    expect(find.text('RainWater'), findsOneWidget);
-    expect(find.text('Calculate'), findsOneWidget);
-    expect(find.text('History'), findsOneWidget);
-    expect(find.text('Guide'), findsOneWidget);
+  testWidgets('Skill map shell uses Material 3', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: SkillPrerequisiteApp(),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Skill Map'), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.text('Skill Map'))).useMaterial3,
+      isTrue,
+    );
   });
 }
