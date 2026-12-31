@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # <App Name>
 
 > **Chest No:** `<Chest Number>`  
@@ -165,3 +166,7 @@ Copy the generated APK from `Source-Code/build/app/outputs/flutter-apk/app-relea
 
 Every milestone is tracked using a two-commit progression workflow.  
 View the full history in [CHANGELOG.md](CHANGELOG.md).
+=======
+# Sample-2
+Skill Prerequisite Map
+>>>>>>> 4424c5f4ffcb8d250e7f279e3257c635009f41af
