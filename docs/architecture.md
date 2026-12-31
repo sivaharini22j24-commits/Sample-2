@@ -9,17 +9,16 @@ management framework.
 
 ## Architecture
 
-Use a feature-first structure with a thin UI, one feature controller, and a
-repository boundary:
+Use a thin UI, Riverpod for app state, and a database service/repository
+boundary:
 
 1. **Screens and widgets** render the map, forms, and learning sequence. They
-   forward user actions to the controller and display its state.
-2. **SkillMapController** owns the in-memory skill list and exposes operations
-   such as adding a skill, updating prerequisite links, and marking a skill
-   understood. Use Flutter's `ChangeNotifier` for this small app.
-3. **SkillRepository** loads and saves skills. Start with a
-   `SharedPreferencesSkillRepository` that stores a JSON-encoded list; the UI
-   and controller should not depend directly on `SharedPreferences`.
+   forward user actions to Riverpod notifiers/providers and display state.
+2. **Models** represent skills and prerequisite links and own their
+   SQLite-map conversion.
+3. **Database service/provider** opens the local SQLite database. Keep SQL and
+   schema migrations out of widgets; feature operations can later be exposed
+   through a repository without changing the UI.
 4. **Graph utilities** validate prerequisite changes and derive the learning
    sequence. Keep graph logic independent of Flutter widgets and persistence.
 
@@ -27,33 +26,19 @@ repository boundary:
 lib/
 ├── main.dart
 ├── app.dart
-├── core/
-│   └── graph/
-│       └── learning_order.dart
-└── features/
-    └── skills/
-        ├── data/
-        │   ├── skill_repository.dart
-        │   └── shared_preferences_skill_repository.dart
-        ├── domain/
-        │   └── skill.dart
-        ├── presentation/
-        │   ├── skill_map_controller.dart
-        │   ├── screens/
-        │   │   ├── skill_map_screen.dart
-        │   │   └── learning_sequence_screen.dart
-        │   └── widgets/
-        │       ├── skill_card.dart
-        │       ├── skill_form.dart
-        │       └── prerequisite_picker.dart
-        └── graph/
-            └── prerequisite_graph.dart
+├── models/
+│   ├── skill.dart
+│   └── prerequisite_link.dart
+├── providers/
+│   └── skill_database_provider.dart
+├── services/
+│   └── skill_database.dart
+├── screens/
+└── widgets/
 ```
 
-`prerequisite_graph.dart` can stay within the skills feature: it validates
-links and provides the graph input used by `learning_order.dart`. If the app
-stays very small, combine these two files rather than adding abstractions
-prematurely.
+Add graph logic alongside the skill feature when learning-sequence behavior is
+implemented. Keep it separate from database SQL.
 
 ## Core model and behavior
 
@@ -62,14 +47,19 @@ Represent each skill with:
 ```text
 Skill
   id: String
-  title: String
-  description: String?
-  prerequisiteIds: List<String>
-  isUnderstood: bool
+  name: String
+  category: String?
+  level: String?
+  notes: String?
+  understood: bool
+
+PrerequisiteLink
+  skillId: String
+  prerequisiteId: String
 ```
 
-- **Add skills:** Require a non-empty title, generate a stable unique ID, and
-  start with no prerequisites and `isUnderstood = false`.
+- **Add skills:** Require a non-empty name, generate a stable unique ID, and
+  start with no prerequisites and `understood = false`.
 - **Link prerequisites:** Store links from a skill to the skills it depends on.
   Do not allow self-links or links that would create a cycle; show a clear
   validation message and leave the existing map unchanged.
@@ -97,12 +87,11 @@ changing the stored model.
 
 ## Persistence
 
-Persist the complete skill list as versionable JSON through the repository.
-`SharedPreferences` is appropriate for a small, single-device prototype and
-is already a dependency in this repository. Keep serialization in the data
-layer. If the dataset grows or needs robust querying, migrate the repository
-implementation to a local database without changing the UI/controller
-contract.
+Persist skills in a `skills` table and dependency edges in a
+`skill_prerequisites` table. Keep foreign keys enabled, reject self-links, and
+perform cycle checks in app logic (foreign keys alone cannot prevent graph
+cycles). The current schema includes a versioned migration from the initial
+`title`/`description`/`is_understood` columns and preserves prerequisite links.
 
 ## Suggested tests
 
@@ -117,8 +106,8 @@ contract.
 
 ## Implementation order
 
-1. Add the `Skill` model, repository contract, and local JSON persistence.
+1. Add skill and prerequisite-link models with SQLite mapping.
 2. Implement cycle-safe prerequisite updates and learning-order calculation.
-3. Add the controller and the skill list/add/edit flow.
+3. Add Riverpod state and the skill list/add/edit flow.
 4. Add the learning sequence and understood toggle.
-5. Cover graph rules, persistence, and primary user flows with tests.
+5. Cover graph rules, migration, persistence, and primary user flows with tests.
