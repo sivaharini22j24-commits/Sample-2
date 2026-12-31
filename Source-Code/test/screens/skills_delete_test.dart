@@ -187,4 +187,59 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'marking a skill understood refreshes list, map, path and details',
+    (tester) async {
+      final repository = _MemorySkillRepository(
+        skills: const [
+          Skill(id: 'basics', name: 'Basics'),
+          Skill(id: 'flutter', name: 'Flutter'),
+        ],
+        links: const [
+          PrerequisiteLink(skillId: 'flutter', prerequisiteId: 'basics'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            skillRepositoryProvider.overrideWith((ref) async => repository),
+          ],
+          child: const SkillPrerequisiteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Basics'));
+      await tester.pumpAndSettle();
+      expect(find.text('Learning'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Mark as understood').first);
+      await tester.pumpAndSettle();
+      expect((await repository.getSkill('basics'))?.understood, isTrue);
+      expect(find.text('Understood'), findsOneWidget);
+
+      await tester.tap(find.text('Map').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Understood'), findsOneWidget);
+
+      await tester.tap(find.text('Path').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Flutter').last);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Mark as learning'), findsOneWidget);
+
+      await tester.tap(find.text('Skills').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Basics'));
+      await tester.pumpAndSettle();
+      expect(find.text('Understood'), findsOneWidget);
+      expect(find.byTooltip('Mark as learning'), findsOneWidget);
+    },
+  );
 }

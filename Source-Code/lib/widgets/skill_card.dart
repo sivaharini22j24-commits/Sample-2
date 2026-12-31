@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/skill.dart';
+import 'skill_understanding_button.dart';
 
 class SkillCard extends StatelessWidget {
   const SkillCard({
@@ -55,15 +56,21 @@ class SkillCard extends StatelessWidget {
                   ],
                 ),
               ),
-        trailing: Chip(
-          avatar: Icon(
-            skill.understood
-                ? Icons.check_circle_outline
-                : Icons.school_outlined,
-            size: 18,
-          ),
-          label: Text(skill.understood ? 'Understood' : 'Learning'),
-          visualDensity: VisualDensity.compact,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Chip(
+              avatar: Icon(
+                skill.understood
+                    ? Icons.check_circle_outline
+                    : Icons.school_outlined,
+                size: 18,
+              ),
+              label: Text(skill.understood ? 'Understood' : 'Learning'),
+              visualDensity: VisualDensity.compact,
+            ),
+            SkillUnderstandingButton(skill: skill),
+          ],
         ),
       ),
     );

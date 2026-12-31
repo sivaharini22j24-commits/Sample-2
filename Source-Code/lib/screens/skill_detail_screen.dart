@@ -6,6 +6,7 @@ import '../models/skill_detail.dart';
 import '../providers/skill_detail_provider.dart';
 import '../widgets/prerequisite_picker_dialog.dart';
 import '../widgets/skill_form_dialog.dart';
+import '../widgets/skill_understanding_button.dart';
 
 class SkillDetailScreen extends ConsumerWidget {
   const SkillDetailScreen({
@@ -26,6 +27,7 @@ class SkillDetailScreen extends ConsumerWidget {
           data: (value) => value == null
               ? const []
               : [
+                  SkillUnderstandingButton(skill: value.skill),
                   IconButton(
                     tooltip: 'Edit skill',
                     onPressed: () => _editSkill(context, value.skill),

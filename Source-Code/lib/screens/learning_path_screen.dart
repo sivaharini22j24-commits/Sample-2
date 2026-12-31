@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/skill.dart';
 import '../providers/skill_map_provider.dart';
 import '../providers/target_learning_sequence_provider.dart';
+import '../widgets/skill_understanding_button.dart';
 
 class LearningPathScreen extends ConsumerStatefulWidget {
   const LearningPathScreen({
@@ -212,16 +213,7 @@ class _LearningSteps extends StatelessWidget {
                 ),
                 title: Text(skill.name),
                 subtitle: metadata.isEmpty ? null : Text(metadata),
-                trailing: Icon(
-                  skill.understood
-                      ? Icons.check_circle_outline
-                      : Icons.school_outlined,
-                  color: skill.understood
-                      ? Theme.of(context).colorScheme.primary
-                      : null,
-                  semanticLabel:
-                      skill.understood ? 'Understood' : 'Still learning',
-                ),
+                trailing: SkillUnderstandingButton(skill: skill),
               ),
             );
           },
