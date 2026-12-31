@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/skill.dart';
 import '../providers/skill_map_provider.dart';
 import '../providers/target_learning_sequence_provider.dart';
+import '../services/skill_status.dart';
+import '../widgets/skill_status_badge.dart';
 import '../widgets/skill_understanding_button.dart';
 
 class LearningPathScreen extends ConsumerStatefulWidget {
@@ -34,6 +36,10 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
         if (data.skills.isEmpty) {
           return const _EmptyLearningPath();
         }
+        final statusResolver = SkillStatusResolver(
+          skills: data.skills,
+          links: data.links,
+        );
 
         final selectedTargetId = data.skills.any(
           (skill) => skill.id == _selectedTargetId,
@@ -71,23 +77,28 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
             Expanded(
               child: selectedTargetId == null
                   ? const _ChooseTargetMessage()
-                  : ref.watch(
-                      targetLearningSequenceProvider(selectedTargetId),
-                    ).when(
-                      data: (sequence) => _LearningSteps(sequence: sequence),
-                      error: (error, stackTrace) => Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: SelectableText(
-                            'Could not build the learning path: $error',
-                            textAlign: TextAlign.center,
+                  : ref
+                      .watch(
+                        targetLearningSequenceProvider(selectedTargetId),
+                      )
+                      .when(
+                        data: (sequence) => _LearningSteps(
+                          sequence: sequence,
+                          statusResolver: statusResolver,
+                        ),
+                        error: (error, stackTrace) => Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: SelectableText(
+                              'Could not build the learning path: $error',
+                              textAlign: TextAlign.center,
+                            ),
                           ),
                         ),
+                        loading: () => const Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        ),
                       ),
-                      loading: () => const Center(
-                        child: CircularProgressIndicator.adaptive(),
-                      ),
-                    ),
             ),
           ],
         );
@@ -182,9 +193,13 @@ class _PathMessage extends StatelessWidget {
 }
 
 class _LearningSteps extends StatelessWidget {
-  const _LearningSteps({required this.sequence});
+  const _LearningSteps({
+    required this.sequence,
+    required this.statusResolver,
+  });
 
   final List<Skill> sequence;
+  final SkillStatusResolver statusResolver;
 
   @override
   Widget build(BuildContext context) {
@@ -212,7 +227,19 @@ class _LearningSteps extends StatelessWidget {
                   child: Text('${index + 1}'),
                 ),
                 title: Text(skill.name),
-                subtitle: metadata.isEmpty ? null : Text(metadata),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (metadata.isNotEmpty) ...[
+                      Text(metadata),
+                      const SizedBox(height: 4),
+                    ],
+                    SkillStatusBadge(
+                      status: statusResolver.statusFor(skill),
+                    ),
+                  ],
+                ),
                 trailing: SkillUnderstandingButton(skill: skill),
               ),
             );

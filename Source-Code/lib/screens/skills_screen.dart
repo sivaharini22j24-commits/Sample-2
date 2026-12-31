@@ -5,7 +5,9 @@ import '../models/deleted_skill.dart';
 import '../models/skill.dart';
 import '../providers/skill_detail_provider.dart';
 import '../providers/skill_list_provider.dart';
+import '../providers/skill_map_provider.dart';
 import '../providers/skill_repository_provider.dart';
+import '../services/skill_status.dart';
 import 'skill_detail_screen.dart';
 import '../widgets/skill_card.dart';
 import '../widgets/skill_form_dialog.dart';
@@ -15,14 +17,19 @@ class SkillsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final skills = ref.watch(skillListProvider);
+    final skillMap = ref.watch(skillMapProvider);
 
     return Scaffold(
-      body: skills.when(
-        data: (items) {
+      body: skillMap.when(
+        data: (mapData) {
+          final items = mapData.skills;
           if (items.isEmpty) {
             return const _EmptySkillsState();
           }
+          final statusResolver = SkillStatusResolver(
+            skills: items,
+            links: mapData.links,
+          );
 
           return Center(
             child: ConstrainedBox(
@@ -101,6 +108,7 @@ class SkillsScreen extends ConsumerWidget {
                     },
                     child: SkillCard(
                       skill: skill,
+                      status: statusResolver.statusFor(skill),
                       onTap: () => _showSkillDetail(context, skill.id),
                     ),
                   ),

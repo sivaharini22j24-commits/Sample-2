@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../models/skill.dart';
+import '../services/skill_status.dart';
+import 'skill_status_badge.dart';
 import 'skill_understanding_button.dart';
 
 class SkillCard extends StatelessWidget {
   const SkillCard({
     required this.skill,
+    required this.status,
     required this.onTap,
     super.key,
   });
 
   final Skill skill;
+  final SkillStatus status;
   final VoidCallback onTap;
 
   @override
@@ -59,16 +63,7 @@ class SkillCard extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Chip(
-              avatar: Icon(
-                skill.understood
-                    ? Icons.check_circle_outline
-                    : Icons.school_outlined,
-                size: 18,
-              ),
-              label: Text(skill.understood ? 'Understood' : 'Learning'),
-              visualDensity: VisualDensity.compact,
-            ),
+            SkillStatusBadge(status: status),
             SkillUnderstandingButton(skill: skill),
           ],
         ),

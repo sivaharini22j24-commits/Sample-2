@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/skill.dart';
 import '../models/skill_detail.dart';
 import '../providers/skill_detail_provider.dart';
+import '../services/skill_status.dart';
 import '../widgets/prerequisite_picker_dialog.dart';
 import '../widgets/skill_form_dialog.dart';
+import '../widgets/skill_status_badge.dart';
 import '../widgets/skill_understanding_button.dart';
 
 class SkillDetailScreen extends ConsumerWidget {
@@ -108,16 +110,8 @@ class _SkillDetailContent extends StatelessWidget {
                       Text(notes),
                     ],
                     const SizedBox(height: 16),
-                    Chip(
-                      avatar: Icon(
-                        skill.understood
-                            ? Icons.check_circle_outline
-                            : Icons.school_outlined,
-                        size: 18,
-                      ),
-                      label: Text(
-                        skill.understood ? 'Understood' : 'Learning',
-                      ),
+                    SkillStatusBadge(
+                      status: skillStatusFor(skill, detail.prerequisites),
                     ),
                   ],
                 ),

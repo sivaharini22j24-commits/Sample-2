@@ -5,13 +5,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rainwater_calculator/main.dart';
 import 'package:rainwater_calculator/models/skill.dart';
 import 'package:rainwater_calculator/models/skill_detail.dart';
+import 'package:rainwater_calculator/models/skill_map_data.dart';
 import 'package:rainwater_calculator/providers/skill_detail_provider.dart';
 import 'package:rainwater_calculator/providers/skill_list_provider.dart';
+import 'package:rainwater_calculator/providers/skill_map_provider.dart';
 
 Widget _appWithSkills(List<Skill> skills) {
   return ProviderScope(
     overrides: [
       skillListProvider.overrideWith((ref) async => skills),
+      skillMapProvider.overrideWith(
+        (ref) async => SkillMapData(skills: skills, links: const []),
+      ),
     ],
     child: const SkillPrerequisiteApp(),
   );
@@ -95,6 +100,12 @@ void main() {
         ProviderScope(
           overrides: [
             skillListProvider.overrideWith((ref) async => [skill]),
+            skillMapProvider.overrideWith(
+              (ref) async => SkillMapData(
+                skills: [skill],
+                links: const [],
+              ),
+            ),
             skillDetailProvider('dart').overrideWith((ref) async => detail),
           ],
           child: const SkillPrerequisiteApp(),

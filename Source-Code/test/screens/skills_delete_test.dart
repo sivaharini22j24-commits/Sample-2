@@ -213,7 +213,7 @@ void main() {
 
       await tester.tap(find.text('Basics'));
       await tester.pumpAndSettle();
-      expect(find.text('Learning'), findsOneWidget);
+      expect(find.text('Ready'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
 

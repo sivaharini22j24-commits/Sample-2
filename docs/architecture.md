@@ -47,6 +47,7 @@ lib/
 ├── services/
 │   ├── skill_database.dart
 │   ├── learning_sequence.dart
+│   ├── skill_status.dart
 │   └── prerequisite_validator.dart
 ├── screens/
 │   ├── learning_path_screen.dart
@@ -57,6 +58,7 @@ lib/
     ├── skill_card.dart
     ├── skill_form_dialog.dart
     ├── skill_understanding_button.dart
+    ├── skill_status_badge.dart
     └── prerequisite_picker_dialog.dart
 ```
 
@@ -94,6 +96,9 @@ PrerequisiteLink
 - **Mark understood:** Toggle understanding on an individual skill without
   changing its prerequisite links. Understanding a skill does not implicitly
   mark its prerequisites understood.
+- **Progress status:** A skill is **Understood** when its flag is set, **Ready**
+  when it is not understood and all direct prerequisites are understood, and
+  otherwise **Locked**. Use the same theme-aware label and color on each view.
 - **Empty and invalid states:** Explain how to add the first skill, and surface
   load/save failures rather than silently displaying or saving incomplete data.
 

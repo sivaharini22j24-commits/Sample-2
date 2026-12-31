@@ -5,7 +5,9 @@ import 'package:graphview/GraphView.dart';
 import '../models/skill.dart';
 import '../models/skill_map_data.dart';
 import '../providers/skill_map_provider.dart';
+import '../services/skill_status.dart';
 import 'skill_detail_screen.dart';
+import '../widgets/skill_status_badge.dart';
 
 class SkillMapScreen extends ConsumerStatefulWidget {
   const SkillMapScreen({
@@ -116,6 +118,10 @@ class _SkillGraph extends StatelessWidget {
     }
 
     final skillById = {for (final skill in data.skills) skill.id: skill};
+    final statusResolver = SkillStatusResolver(
+      skills: data.skills,
+      links: data.links,
+    );
     final configuration = SugiyamaConfiguration()
       ..orientation = SugiyamaConfiguration.ORIENTATION_TOP_BOTTOM
       ..nodeSeparation = 32
@@ -153,7 +159,10 @@ class _SkillGraph extends StatelessWidget {
               if (skill == null) {
                 throw StateError('The map contains a node without a skill.');
               }
-              return _SkillMapNode(skill: skill);
+              return _SkillMapNode(
+                skill: skill,
+                status: statusResolver.statusFor(skill),
+              );
             },
           ),
         ),
@@ -163,9 +172,13 @@ class _SkillGraph extends StatelessWidget {
 }
 
 class _SkillMapNode extends StatelessWidget {
-  const _SkillMapNode({required this.skill});
+  const _SkillMapNode({
+    required this.skill,
+    required this.status,
+  });
 
   final Skill skill;
+  final SkillStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +191,9 @@ class _SkillMapNode extends StatelessWidget {
     return SizedBox(
       width: 200,
       child: Card(
-        color: skill.understood ? colorScheme.secondaryContainer : null,
+        color: status == SkillStatus.understood
+            ? colorScheme.secondaryContainer
+            : null,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () {
@@ -210,19 +225,7 @@ class _SkillMapNode extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 8),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      skill.understood
-                          ? Icons.check_circle_outline
-                          : Icons.school_outlined,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(skill.understood ? 'Understood' : 'Learning'),
-                  ],
-                ),
+                SkillStatusBadge(status: status),
               ],
             ),
           ),

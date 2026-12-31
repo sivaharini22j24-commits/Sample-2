@@ -52,6 +52,9 @@ void main() {
       expect(find.text('3'), findsOneWidget);
       expect(find.text('Basics'), findsOneWidget);
       expect(find.text('Dart'), findsOneWidget);
+      expect(find.text('Understood'), findsOneWidget);
+      expect(find.text('Ready'), findsOneWidget);
+      expect(find.text('Locked'), findsOneWidget);
       expect(find.text('Unrelated'), findsNothing);
       expect(
         tester.getTopLeft(find.text('Basics')).dy,
@@ -61,7 +64,7 @@ void main() {
         tester.getTopLeft(find.text('Dart')).dy,
         lessThan(tester.getTopLeft(find.text('Flutter').last).dy),
       );
-      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+      expect(find.byTooltip('Mark as learning'), findsOneWidget);
     },
   );
 
