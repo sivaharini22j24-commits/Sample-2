@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'providers/skill_database_provider.dart';
+import 'theme/app_theme.dart';
 
 void main() {
   runApp(
@@ -16,17 +17,12 @@ class SkillPrerequisiteApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF365DA8),
-    );
-
     return MaterialApp(
       title: 'Skill Prerequisite Map',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: colorScheme,
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
       home: const SkillMapHomePage(),
     );
   }

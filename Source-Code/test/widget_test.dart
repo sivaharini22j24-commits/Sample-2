@@ -19,4 +19,20 @@ void main() {
       isTrue,
     );
   });
+
+  testWidgets(
+    'app provides light and dark themes following system mode',
+    (tester) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: SkillPrerequisiteApp(),
+        ),
+      );
+
+      final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.theme.brightness, Brightness.light);
+      expect(app.darkTheme?.brightness, Brightness.dark);
+      expect(app.themeMode, ThemeMode.system);
+    },
+  );
 }
