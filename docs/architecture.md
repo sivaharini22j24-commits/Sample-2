@@ -102,8 +102,9 @@ and shows a friendly empty state when the list is empty; it will also own the
 captures category, level, and notes. Map shows prerequisite relationships;
 Path shows the target-specific learning sequence; Settings holds app
 preferences. Each skill card shows category, level, notes, and understanding
-state. The Map destination uses graphview's layered Sugiyama layout; each
-prerequisite points to the skill it unlocks, and map nodes open skill details.
+state. The Map destination uses graphview's layered Sugiyama layout, draws an
+arrow from each prerequisite to the skill it unlocks, supports pan and zoom,
+and opens skill details when a node is tapped.
 Opening a card shows its prerequisites and the skills that depend on
 it, with empty states for either relationship. A searchable prerequisite
 picker excludes the current skill and supports linking and unlinking while the

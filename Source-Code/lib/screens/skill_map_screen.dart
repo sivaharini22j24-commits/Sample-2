@@ -129,7 +129,8 @@ class _SkillGraph extends StatelessWidget {
             children: [
               const Expanded(
                 child: Text(
-                  'Arrows point from a prerequisite to the skill it unlocks.',
+                  'Drag to pan and pinch to zoom. Arrows point from a '
+                  'prerequisite to the skill it unlocks.',
                 ),
               ),
               IconButton(
