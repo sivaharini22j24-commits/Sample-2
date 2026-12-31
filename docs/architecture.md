@@ -84,10 +84,11 @@ PrerequisiteLink
 ## UI flow
 
 Use a bottom navigation bar with **Skills**, **Map**, **Path**, and
-**Settings** destinations. The Skills destination owns the skill list and
-**Add skill** action; Map shows prerequisite relationships; Path shows the
+**Settings** destinations. The Skills destination lists saved skills as cards
+and shows a friendly empty state when the list is empty; it will also own the
+**Add skill** action. Map shows prerequisite relationships; Path shows the
 target-specific learning sequence; Settings holds app preferences. Each skill
-item shows its prerequisite names and understanding state. The add/edit form
+card shows category, level, notes, and understanding state. The add/edit form
 includes a multi-select prerequisite picker that excludes the skill itself.
 The sequence screen shows the topologically ordered skills and lets users mark
 each understood.

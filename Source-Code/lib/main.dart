@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'providers/skill_database_provider.dart';
+import 'screens/skills_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -48,7 +48,7 @@ class _SkillMapHomePageState extends State<SkillMapHomePage> {
       body: IndexedStack(
         index: _selectedIndex,
         children: const [
-          _SkillsTab(),
+          SkillsScreen(),
           _FeatureTab(
             icon: Icons.account_tree_outlined,
             title: 'Build your skill map',
@@ -97,55 +97,6 @@ class _SkillMapHomePageState extends State<SkillMapHomePage> {
             label: 'Settings',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SkillsTab extends ConsumerWidget {
-  const _SkillsTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final database = ref.watch(skillDatabaseProvider);
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.school_outlined,
-                size: 64,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Plan what to learn next',
-                style: Theme.of(context).textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Add skills, connect prerequisites, and track what you understand.',
-                style: Theme.of(context).textTheme.bodyLarge,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              database.when(
-                data: (_) => const Text('Your local skill map is ready.'),
-                error: (error, stackTrace) => SelectableText(
-                  'Could not open the local skill database: $error',
-                  textAlign: TextAlign.center,
-                ),
-                loading: () => const CircularProgressIndicator.adaptive(),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

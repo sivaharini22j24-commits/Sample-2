@@ -3,31 +3,67 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rainwater_calculator/main.dart';
+import 'package:rainwater_calculator/models/skill.dart';
+import 'package:rainwater_calculator/providers/skill_list_provider.dart';
+
+Widget _appWithSkills(List<Skill> skills) {
+  return ProviderScope(
+    overrides: [
+      skillListProvider.overrideWith((ref) async => skills),
+    ],
+    child: const SkillPrerequisiteApp(),
+  );
+}
 
 void main() {
-  testWidgets('Skill map shell uses Material 3', (tester) async {
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: SkillPrerequisiteApp(),
-      ),
-    );
-    await tester.pump();
+  testWidgets(
+    'empty skills list explains how to get started',
+    (tester) async {
+      await tester.pumpWidget(_appWithSkills(const []));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Plan what to learn next'), findsOneWidget);
-    expect(
-      Theme.of(tester.element(find.text('Plan what to learn next'))).useMaterial3,
-      isTrue,
-    );
-  });
+      expect(find.text('No skills yet'), findsOneWidget);
+      expect(
+        find.text(
+          'Skills you add will appear here. Start with a topic you want to learn.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        Theme.of(tester.element(find.text('No skills yet'))).useMaterial3,
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets(
+    'skills render as cards with metadata and understanding state',
+    (tester) async {
+      await tester.pumpWidget(
+        _appWithSkills([
+          const Skill(
+            id: 'dart',
+            name: 'Dart',
+            category: 'Programming',
+            level: 'Beginner',
+            notes: 'Learn types and functions.',
+            understood: true,
+          ),
+        ]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dart'), findsOneWidget);
+      expect(find.text('Programming • Beginner'), findsOneWidget);
+      expect(find.text('Learn types and functions.'), findsOneWidget);
+      expect(find.text('Understood'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'bottom navigation switches between all four destinations',
     (tester) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: SkillPrerequisiteApp(),
-        ),
-      );
+      await tester.pumpWidget(_appWithSkills(const []));
 
       final navigation = tester.widget<NavigationBar>(
         find.byType(NavigationBar),
@@ -47,11 +83,7 @@ void main() {
   testWidgets(
     'app provides light and dark themes following system mode',
     (tester) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: SkillPrerequisiteApp(),
-        ),
-      );
+      await tester.pumpWidget(_appWithSkills(const []));
 
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.theme.brightness, Brightness.light);
