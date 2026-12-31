@@ -19,8 +19,9 @@ boundary:
 3. **Database service/provider** opens the local SQLite database. Keep SQL and
    schema migrations out of widgets; feature operations can later be exposed
    through a repository without changing the UI.
-4. **Graph utilities** validate prerequisite changes and derive the learning
-   sequence. Keep graph logic independent of Flutter widgets and persistence.
+4. **Graph utilities** reject self-links and cycles and derive the learning
+   sequence. Run link validation inside the insert transaction so concurrent
+   writes cannot invalidate the check.
 
 ```text
 lib/
@@ -36,7 +37,8 @@ lib/
 │   ├── skill_repository.dart
 │   └── sqflite_skill_repository.dart
 ├── services/
-│   └── skill_database.dart
+│   ├── skill_database.dart
+│   └── prerequisite_validator.dart
 ├── screens/
 └── widgets/
 ```
@@ -94,7 +96,9 @@ changing the stored model.
 Persist skills in a `skills` table and dependency edges in a
 `skill_prerequisites` table. Keep foreign keys enabled, reject self-links, and
 perform cycle checks in app logic (foreign keys alone cannot prevent graph
-cycles). The current schema includes a versioned migration from the initial
+cycles). The repository validates self-links and transitive cycles before
+inserting and returns a user-readable validation exception. The current schema
+includes a versioned migration from the initial
 `title`/`description`/`is_understood` columns and preserves prerequisite links.
 Use `SqfliteSkillRepository` for CRUD and prerequisite-link operations. The
 composite primary key prevents duplicate links; adding an existing link is an

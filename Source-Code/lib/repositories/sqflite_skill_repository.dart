@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/prerequisite_link.dart';
 import '../models/skill.dart';
+import '../services/prerequisite_validator.dart';
 import 'skill_repository.dart';
 
 class SqfliteSkillRepository implements SkillRepository {
@@ -82,6 +83,11 @@ class SqfliteSkillRepository implements SkillRepository {
         return false;
       }
 
+      final existingRows = await transaction.query('skill_prerequisites');
+      validatePrerequisiteLink(
+        link,
+        existingRows.map(PrerequisiteLink.fromMap),
+      );
       await transaction.insert('skill_prerequisites', link.toMap());
       return true;
     });

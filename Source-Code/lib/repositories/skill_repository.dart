@@ -14,7 +14,8 @@ abstract interface class SkillRepository {
 
   Future<List<PrerequisiteLink>> getPrerequisiteLinksForSkill(String skillId);
 
-  /// Returns false when this prerequisite link already exists.
+  /// Returns false for a duplicate; throws a readable error for self-links or
+  /// cycles.
   Future<bool> addPrerequisiteLink(PrerequisiteLink link);
 
   Future<bool> removePrerequisiteLink(PrerequisiteLink link);
