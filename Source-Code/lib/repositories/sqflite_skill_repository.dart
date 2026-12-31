@@ -1,0 +1,99 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../models/prerequisite_link.dart';
+import '../models/skill.dart';
+import 'skill_repository.dart';
+
+class SqfliteSkillRepository implements SkillRepository {
+  const SqfliteSkillRepository(this._database);
+
+  final Database _database;
+
+  @override
+  Future<List<Skill>> getSkills() async {
+    final rows = await _database.query(
+      'skills',
+      orderBy: 'name COLLATE NOCASE',
+    );
+    return rows.map(Skill.fromMap).toList(growable: false);
+  }
+
+  @override
+  Future<Skill?> getSkill(String id) async {
+    final rows = await _database.query(
+      'skills',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : Skill.fromMap(rows.single);
+  }
+
+  @override
+  Future<void> createSkill(Skill skill) async {
+    await _database.insert('skills', skill.toMap());
+  }
+
+  @override
+  Future<bool> updateSkill(Skill skill) async {
+    final updatedRows = await _database.update(
+      'skills',
+      skill.toMap(),
+      where: 'id = ?',
+      whereArgs: [skill.id],
+    );
+    return updatedRows > 0;
+  }
+
+  @override
+  Future<bool> deleteSkill(String id) async {
+    final deletedRows = await _database.delete(
+      'skills',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return deletedRows > 0;
+  }
+
+  @override
+  Future<List<PrerequisiteLink>> getPrerequisiteLinksForSkill(
+    String skillId,
+  ) async {
+    final rows = await _database.query(
+      'skill_prerequisites',
+      where: 'skill_id = ?',
+      whereArgs: [skillId],
+      orderBy: 'prerequisite_id',
+    );
+    return rows.map(PrerequisiteLink.fromMap).toList(growable: false);
+  }
+
+  @override
+  Future<bool> addPrerequisiteLink(PrerequisiteLink link) async {
+    return _database.transaction((transaction) async {
+      final existing = await transaction.query(
+        'skill_prerequisites',
+        columns: ['skill_id'],
+        where: 'skill_id = ? AND prerequisite_id = ?',
+        whereArgs: [link.skillId, link.prerequisiteId],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        return false;
+      }
+
+      await transaction.insert('skill_prerequisites', link.toMap());
+      return true;
+    });
+  }
+
+  @override
+  Future<bool> removePrerequisiteLink(PrerequisiteLink link) async {
+    final deletedRows = await _database.delete(
+      'skill_prerequisites',
+      where: 'skill_id = ? AND prerequisite_id = ?',
+      whereArgs: [link.skillId, link.prerequisiteId],
+    );
+    return deletedRows > 0;
+  }
+}

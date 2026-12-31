@@ -30,7 +30,11 @@ lib/
 │   ├── skill.dart
 │   └── prerequisite_link.dart
 ├── providers/
-│   └── skill_database_provider.dart
+│   ├── skill_database_provider.dart
+│   └── skill_repository_provider.dart
+├── repositories/
+│   ├── skill_repository.dart
+│   └── sqflite_skill_repository.dart
 ├── services/
 │   └── skill_database.dart
 ├── screens/
@@ -92,6 +96,10 @@ Persist skills in a `skills` table and dependency edges in a
 perform cycle checks in app logic (foreign keys alone cannot prevent graph
 cycles). The current schema includes a versioned migration from the initial
 `title`/`description`/`is_understood` columns and preserves prerequisite links.
+Use `SqfliteSkillRepository` for CRUD and prerequisite-link operations. The
+composite primary key prevents duplicate links; adding an existing link is an
+idempotent no-op reported as `false`. Foreign-key violations remain visible to
+callers, and deleting a skill cascades to its prerequisite links.
 
 ## Suggested tests
 
