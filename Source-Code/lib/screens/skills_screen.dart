@@ -12,11 +12,27 @@ import 'skill_detail_screen.dart';
 import '../widgets/skill_card.dart';
 import '../widgets/skill_form_dialog.dart';
 
-class SkillsScreen extends ConsumerWidget {
+class SkillsScreen extends ConsumerStatefulWidget {
   const SkillsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SkillsScreen> createState() => _SkillsScreenState();
+}
+
+class _SkillsScreenState extends ConsumerState<SkillsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  String? _selectedCategory;
+  SkillStatus? _selectedStatus;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final skillMap = ref.watch(skillMapProvider);
 
     return Scaffold(
@@ -30,19 +46,164 @@ class SkillsScreen extends ConsumerWidget {
             skills: items,
             links: mapData.links,
           );
-          final suggestedSkill = statusResolver.suggestNextReadySkill(items);
+          final categories = items
+              .map((skill) => skill.category?.trim())
+              .whereType<String>()
+              .where((category) => category.isNotEmpty)
+              .toSet()
+              .toList()
+            ..sort(
+              (left, right) {
+                final comparison =
+                    left.toLowerCase().compareTo(right.toLowerCase());
+                return comparison == 0
+                    ? left.compareTo(right)
+                    : comparison;
+              },
+            );
+          final selectedCategory =
+              _selectedCategory != null &&
+                  categories.contains(_selectedCategory)
+              ? _selectedCategory
+              : null;
+          final query = _searchQuery.trim().toLowerCase();
+          final filteredSkills = items.where((skill) {
+            if (selectedCategory != null &&
+                skill.category?.trim() != selectedCategory) {
+              return false;
+            }
+            if (_selectedStatus != null &&
+                statusResolver.statusFor(skill) != _selectedStatus) {
+              return false;
+            }
+            if (query.isNotEmpty) {
+              final searchableText = [
+                skill.name,
+                skill.category,
+                skill.level,
+                skill.notes,
+              ].whereType<String>().join(' ').toLowerCase();
+              if (!searchableText.contains(query)) {
+                return false;
+              }
+            }
+            return true;
+          }).toList();
+          final suggestedSkill =
+              statusResolver.suggestNextReadySkill(filteredSkills);
           final suggestionOffset = suggestedSkill == null ? 0 : 1;
+          final noMatches = filteredSkills.isEmpty;
+          final itemCount = 2 +
+              (noMatches ? 1 : filteredSkills.length + suggestionOffset);
 
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: ListView.separated(
                 padding: const EdgeInsets.all(16),
-                itemCount: items.length + suggestionOffset,
+                itemCount: itemCount,
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 8),
                 itemBuilder: (context, index) {
-                  if (suggestedSkill != null && index == 0) {
+                  if (index == 0) {
+                    return TextField(
+                      key: const ValueKey('skill-search'),
+                      controller: _searchController,
+                      decoration: const InputDecoration(
+                        labelText: 'Search skills',
+                        prefixIcon: Icon(Icons.search),
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (value) {
+                        setState(() {
+                          _searchQuery = value;
+                        });
+                      },
+                    );
+                  }
+                  if (index == 1) {
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            key: ValueKey(
+                              'category-${selectedCategory ?? 'all'}',
+                            ),
+                            initialValue: selectedCategory == null
+                                ? 'all'
+                                : 'category:$selectedCategory',
+                            decoration: const InputDecoration(
+                              labelText: 'Category',
+                              border: OutlineInputBorder(),
+                            ),
+                            isExpanded: true,
+                            items: [
+                              const DropdownMenuItem<String>(
+                                value: 'all',
+                                child: Text('All categories'),
+                              ),
+                              for (final category in categories)
+                                DropdownMenuItem<String>(
+                                  value: 'category:$category',
+                                  child: Text(
+                                    category,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (value) {
+                              setState(() {
+                                _selectedCategory = value == null ||
+                                        value == 'all'
+                                    ? null
+                                    : value.substring('category:'.length);
+                              });
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            key: ValueKey(
+                              'status-${_selectedStatus?.name ?? 'all'}',
+                            ),
+                            initialValue: _selectedStatus?.name ?? 'all',
+                            decoration: const InputDecoration(
+                              labelText: 'Status',
+                              border: OutlineInputBorder(),
+                            ),
+                            isExpanded: true,
+                            items: [
+                              const DropdownMenuItem<String>(
+                                value: 'all',
+                                child: Text('All statuses'),
+                              ),
+                              for (final status in SkillStatus.values)
+                                DropdownMenuItem<String>(
+                                  value: status.name,
+                                  child: Text(_statusLabel(status)),
+                                ),
+                            ],
+                            onChanged: (value) {
+                              setState(() {
+                                _selectedStatus = switch (value) {
+                                  'locked' => SkillStatus.locked,
+                                  'ready' => SkillStatus.ready,
+                                  'understood' => SkillStatus.understood,
+                                  _ => null,
+                                };
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                  if (noMatches) {
+                    return _NoMatchingSkills(onClear: _clearFilters);
+                  }
+                  final resultIndex = index - 2;
+                  if (suggestedSkill != null && resultIndex == 0) {
                     return _NextSkillSuggestion(
                       skill: suggestedSkill,
                       onTap: () => _showSkillDetail(
@@ -51,7 +212,7 @@ class SkillsScreen extends ConsumerWidget {
                       ),
                     );
                   }
-                  final skill = items[index - suggestionOffset];
+                  final skill = filteredSkills[resultIndex - suggestionOffset];
                   DeletedSkill? deletedSkill;
 
                   return Dismissible(
@@ -149,6 +310,23 @@ class SkillsScreen extends ConsumerWidget {
     );
   }
 
+  void _clearFilters() {
+    setState(() {
+      _searchController.clear();
+      _searchQuery = '';
+      _selectedCategory = null;
+      _selectedStatus = null;
+    });
+  }
+
+  String _statusLabel(SkillStatus status) {
+    return switch (status) {
+      SkillStatus.locked => 'Locked',
+      SkillStatus.ready => 'Ready',
+      SkillStatus.understood => 'Understood',
+    };
+  }
+
   Future<void> _showSkillForm(
     BuildContext context, {
     Skill? skill,
@@ -204,6 +382,28 @@ class SkillsScreen extends ConsumerWidget {
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
+    );
+  }
+}
+
+class _NoMatchingSkills extends StatelessWidget {
+  const _NoMatchingSkills({required this.onClear});
+
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('No skills match your search or filters.'),
+          TextButton(
+            onPressed: onClear,
+            child: const Text('Clear search and filters'),
+          ),
+        ],
+      ),
     );
   }
 }

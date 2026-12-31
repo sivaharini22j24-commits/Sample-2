@@ -99,6 +99,8 @@ PrerequisiteLink
 - **Progress status:** A skill is **Understood** when its flag is set, **Ready**
   when it is not understood and all direct prerequisites are understood, and
   otherwise **Locked**. Use the same theme-aware label and color on each view.
+- **Search and filters:** Search skill names, categories, levels, and notes;
+  combine the query with category and derived-status filters on the Skills list.
 - **Next-skill guidance:** Suggest the first Ready skill alphabetically by
   case-insensitive name, then ID, on the Skills screen. Tapping the suggestion
   opens its details.

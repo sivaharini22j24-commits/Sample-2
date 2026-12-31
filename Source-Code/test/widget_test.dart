@@ -107,6 +107,65 @@ void main() {
   );
 
   testWidgets(
+    'search, category and status filters narrow the skill list',
+    (tester) async {
+      await tester.pumpWidget(
+        _appWithSkills(
+          const [
+            Skill(id: 'basics', name: 'Basics', category: 'Fundamentals'),
+            Skill(id: 'flutter', name: 'Flutter', category: 'Mobile'),
+            Skill(
+              id: 'flutter-web',
+              name: 'Flutter Web',
+              category: 'Programming',
+            ),
+            Skill(
+              id: 'completed',
+              name: 'Completed Flutter',
+              category: 'Programming',
+              understood: true,
+            ),
+          ],
+          links: const [
+            PrerequisiteLink(
+              skillId: 'flutter',
+              prerequisiteId: 'basics',
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('skill-search')),
+        'Flutter',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Flutter'), findsOneWidget);
+      expect(find.text('Flutter Web'), findsOneWidget);
+      expect(find.text('Completed Flutter'), findsOneWidget);
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mobile').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Flutter'), findsOneWidget);
+      expect(find.text('Flutter Web'), findsNothing);
+      expect(find.text('Completed Flutter'), findsNothing);
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ready').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('No skills match your search or filters.'),
+        findsOneWidget,
+      );
+      expect(find.text('Flutter'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'add skill form validates a required name',
     (tester) async {
       await tester.pumpWidget(_appWithSkills(const []));
