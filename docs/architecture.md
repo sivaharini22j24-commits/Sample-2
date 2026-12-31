@@ -83,11 +83,14 @@ PrerequisiteLink
 
 ## UI flow
 
-Provide a simple map/list screen with an **Add skill** action and a
-**Learning sequence** destination. Each skill item shows its prerequisite
-names and understanding state. The add/edit form includes a multi-select
-prerequisite picker that excludes the skill itself. The sequence screen shows
-the topologically ordered skills and lets users mark each understood.
+Use a bottom navigation bar with **Skills**, **Map**, **Path**, and
+**Settings** destinations. The Skills destination owns the skill list and
+**Add skill** action; Map shows prerequisite relationships; Path shows the
+target-specific learning sequence; Settings holds app preferences. Each skill
+item shows its prerequisite names and understanding state. The add/edit form
+includes a multi-select prerequisite picker that excludes the skill itself.
+The sequence screen shows the topologically ordered skills and lets users mark
+each understood.
 
 This list-based presentation keeps the first version easy to use and test.
 Drawn graph visualization, search, and filtering can be added later without
