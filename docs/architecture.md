@@ -47,6 +47,7 @@ lib/
 ├── services/
 │   ├── skill_database.dart
 │   ├── learning_sequence.dart
+│   ├── skill_progress_summary.dart
 │   ├── skill_status.dart
 │   └── prerequisite_validator.dart
 ├── screens/
@@ -58,6 +59,7 @@ lib/
     ├── skill_card.dart
     ├── skill_form_dialog.dart
     ├── skill_understanding_button.dart
+    ├── skill_progress_overview.dart
     ├── skill_status_badge.dart
     └── prerequisite_picker_dialog.dart
 ```
@@ -101,6 +103,11 @@ PrerequisiteLink
   otherwise **Locked**. Use the same theme-aware label and color on each view.
 - **Search and filters:** Search skill names, categories, levels, and notes;
   combine the query with category and derived-status filters on the Skills list.
+  Include uncategorized skills as a category filter option.
+- **Progress statistics:** Show understood skills as a percentage of all skills
+  and of each category, independent of active filters; count blank categories
+  separately as **Uncategorized (no category)** and round percentages to the
+  nearest whole number.
 - **Next-skill guidance:** Suggest the first Ready skill alphabetically by
   case-insensitive name, then ID, on the Skills screen. Tapping the suggestion
   opens its details.
@@ -120,6 +127,7 @@ Path shows the target-specific learning sequence; Settings holds app
 preferences. Each skill card shows category, level, notes, and understanding
 state. Skills can be marked understood from the list, detail, and Path
 screens; list, map, path, and detail data reload after a successful update.
+The Skills screen summarizes overall and expandable per-category progress.
 The Map destination uses graphview's layered Sugiyama layout, draws an
 arrow from each prerequisite to the skill it unlocks, supports pan and zoom,
 and opens skill details when a node is tapped. Path allows a target skill to
@@ -161,7 +169,8 @@ restore the skill and links together.
 - Repository tests: round-trip skills including prerequisite IDs and
   understanding state.
 - Widget tests: cover the skill list, form validation, detail relationships,
-  swipe-delete undo, and the learning sequence.
+  swipe-delete undo, search and filters, progress percentages, and the learning
+  sequence.
 
 ## Implementation order
 

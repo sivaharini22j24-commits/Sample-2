@@ -125,6 +125,7 @@ void main() {
               category: 'Programming',
               understood: true,
             ),
+            Skill(id: 'uncategorized', name: 'Flutter notes'),
           ],
           links: const [
             PrerequisiteLink(
@@ -144,6 +145,7 @@ void main() {
       expect(find.text('Flutter'), findsOneWidget);
       expect(find.text('Flutter Web'), findsOneWidget);
       expect(find.text('Completed Flutter'), findsOneWidget);
+      expect(find.text('Flutter notes'), findsOneWidget);
 
       await tester.tap(find.byType(DropdownButtonFormField<String>).first);
       await tester.pumpAndSettle();
@@ -162,6 +164,50 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Flutter'), findsNothing);
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Uncategorized (no category)').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Flutter notes'), findsOneWidget);
+      expect(find.text('Flutter'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'shows overall and expandable per-category progress percentages',
+    (tester) async {
+      await tester.pumpWidget(
+        _appWithSkills(const [
+          Skill(id: 'dart', name: 'Dart', category: 'Programming'),
+          Skill(
+            id: 'flutter',
+            name: 'Flutter',
+            category: 'Programming',
+            understood: true,
+          ),
+        ]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Overall progress'), findsOneWidget);
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('1 of 2 skills understood'), findsOneWidget);
+
+      await tester.tap(find.text('Overall progress'));
+      await tester.pumpAndSettle();
+      expect(find.text('Per-category progress'), findsOneWidget);
+      final programmingProgress = find.byKey(
+        const ValueKey('category-progress-Programming'),
+      );
+      expect(
+        find.descendant(
+          of: programmingProgress,
+          matching: find.text('Programming'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('50% (1/2)'), findsOneWidget);
     },
   );
 

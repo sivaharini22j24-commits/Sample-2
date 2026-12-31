@@ -221,6 +221,7 @@ void main() {
       await tester.pumpAndSettle();
       expect((await repository.getSkill('basics'))?.understood, isTrue);
       expect(find.text('Understood'), findsOneWidget);
+      expect(find.text('50%'), findsOneWidget);
 
       await tester.tap(find.text('Map').last);
       await tester.pumpAndSettle();

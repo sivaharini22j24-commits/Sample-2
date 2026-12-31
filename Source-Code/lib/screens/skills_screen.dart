@@ -7,10 +7,12 @@ import '../providers/skill_detail_provider.dart';
 import '../providers/skill_list_provider.dart';
 import '../providers/skill_map_provider.dart';
 import '../providers/skill_repository_provider.dart';
+import '../services/skill_progress_summary.dart';
 import '../services/skill_status.dart';
 import 'skill_detail_screen.dart';
 import '../widgets/skill_card.dart';
 import '../widgets/skill_form_dialog.dart';
+import '../widgets/skill_progress_overview.dart';
 
 class SkillsScreen extends ConsumerStatefulWidget {
   const SkillsScreen({super.key});
@@ -23,6 +25,7 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String? _selectedCategory;
+  bool _selectedUncategorized = false;
   SkillStatus? _selectedStatus;
 
   @override
@@ -46,6 +49,7 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
             skills: items,
             links: mapData.links,
           );
+          final progressSummary = skillProgressSummaryFor(items);
           final categories = items
               .map((skill) => skill.category?.trim())
               .whereType<String>()
@@ -61,15 +65,31 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
                     : comparison;
               },
             );
-          final selectedCategory =
-              _selectedCategory != null &&
-                  categories.contains(_selectedCategory)
-              ? _selectedCategory
+          final requestedCategory = _selectedCategory;
+          final selectedCategory = requestedCategory != null &&
+                  categories.contains(requestedCategory)
+              ? requestedCategory
               : null;
+          final hasUncategorizedSkills = items.any((skill) {
+            final category = skill.category?.trim();
+            return category == null || category.isEmpty;
+          });
+          final selectedUncategorized =
+              _selectedUncategorized && hasUncategorizedSkills;
+          final selectedCategoryValue = selectedUncategorized
+              ? 'uncategorized'
+              : selectedCategory == null
+                  ? 'all'
+                  : 'category:$selectedCategory';
           final query = _searchQuery.trim().toLowerCase();
           final filteredSkills = items.where((skill) {
-            if (selectedCategory != null &&
-                skill.category?.trim() != selectedCategory) {
+            final category = skill.category?.trim();
+            if (selectedUncategorized &&
+                category != null &&
+                category.isNotEmpty) {
+              return false;
+            }
+            if (selectedCategory != null && category != selectedCategory) {
               return false;
             }
             if (_selectedStatus != null &&
@@ -93,8 +113,8 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
               statusResolver.suggestNextReadySkill(filteredSkills);
           final suggestionOffset = suggestedSkill == null ? 0 : 1;
           final noMatches = filteredSkills.isEmpty;
-          final itemCount = 2 +
-              (noMatches ? 1 : filteredSkills.length + suggestionOffset);
+          final itemCount =
+              3 + (noMatches ? 1 : filteredSkills.length + suggestionOffset);
 
           return Center(
             child: ConstrainedBox(
@@ -127,11 +147,9 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             key: ValueKey(
-                              'category-${selectedCategory ?? 'all'}',
+                              'category-filter-$selectedCategoryValue',
                             ),
-                            initialValue: selectedCategory == null
-                                ? 'all'
-                                : 'category:$selectedCategory',
+                            initialValue: selectedCategoryValue,
                             decoration: const InputDecoration(
                               labelText: 'Category',
                               border: OutlineInputBorder(),
@@ -142,6 +160,11 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
                                 value: 'all',
                                 child: Text('All categories'),
                               ),
+                              if (hasUncategorizedSkills)
+                                const DropdownMenuItem<String>(
+                                  value: 'uncategorized',
+                                  child: Text('Uncategorized (no category)'),
+                                ),
                               for (final category in categories)
                                 DropdownMenuItem<String>(
                                   value: 'category:$category',
@@ -153,10 +176,17 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
                             ],
                             onChanged: (value) {
                               setState(() {
-                                _selectedCategory = value == null ||
-                                        value == 'all'
-                                    ? null
-                                    : value.substring('category:'.length);
+                                if (value == 'uncategorized') {
+                                  _selectedCategory = null;
+                                  _selectedUncategorized = true;
+                                } else if (value == null || value == 'all') {
+                                  _selectedCategory = null;
+                                  _selectedUncategorized = false;
+                                } else {
+                                  _selectedCategory =
+                                      value.substring('category:'.length);
+                                  _selectedUncategorized = false;
+                                }
                               });
                             },
                           ),
@@ -199,10 +229,13 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
                       ],
                     );
                   }
+                  if (index == 2) {
+                    return SkillProgressOverview(summary: progressSummary);
+                  }
                   if (noMatches) {
                     return _NoMatchingSkills(onClear: _clearFilters);
                   }
-                  final resultIndex = index - 2;
+                  final resultIndex = index - 3;
                   if (suggestedSkill != null && resultIndex == 0) {
                     return _NextSkillSuggestion(
                       skill: suggestedSkill,
@@ -315,6 +348,7 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
       _searchController.clear();
       _searchQuery = '';
       _selectedCategory = null;
+      _selectedUncategorized = false;
       _selectedStatus = null;
     });
   }
