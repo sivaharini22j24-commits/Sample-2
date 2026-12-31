@@ -37,6 +37,7 @@ lib/
 │   ├── skill_database_provider.dart
 │   ├── skill_list_provider.dart
 │   ├── skill_map_provider.dart
+│   ├── target_learning_sequence_provider.dart
 │   ├── skill_detail_provider.dart
 │   └── skill_repository_provider.dart
 ├── repositories/
@@ -47,6 +48,7 @@ lib/
 │   ├── learning_sequence.dart
 │   └── prerequisite_validator.dart
 ├── screens/
+│   ├── learning_path_screen.dart
 │   ├── skill_map_screen.dart
 │   ├── skill_detail_screen.dart
 │   └── skills_screen.dart
@@ -104,7 +106,8 @@ Path shows the target-specific learning sequence; Settings holds app
 preferences. Each skill card shows category, level, notes, and understanding
 state. The Map destination uses graphview's layered Sugiyama layout, draws an
 arrow from each prerequisite to the skill it unlocks, supports pan and zoom,
-and opens skill details when a node is tapped.
+and opens skill details when a node is tapped. Path allows a target skill to
+be selected and displays its target-specific sequence as numbered steps.
 Opening a card shows its prerequisites and the skills that depend on
 it, with empty states for either relationship. A searchable prerequisite
 picker excludes the current skill and supports linking and unlinking while the

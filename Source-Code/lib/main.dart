@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'screens/learning_path_screen.dart';
 import 'screens/skill_map_screen.dart';
 import 'screens/skills_screen.dart';
 import 'theme/app_theme.dart';
@@ -51,12 +52,7 @@ class _SkillMapHomePageState extends State<SkillMapHomePage> {
         children: [
           const SkillsScreen(),
           SkillMapScreen(isActive: _selectedIndex == 1),
-          const _FeatureTab(
-            icon: Icons.route_outlined,
-            title: 'Choose a learning path',
-            message:
-                'Select a target skill to see the steps and prerequisites to learn first.',
-          ),
+          LearningPathScreen(isActive: _selectedIndex == 2),
           const _FeatureTab(
             icon: Icons.settings_outlined,
             title: 'Settings',
