@@ -23,6 +23,10 @@ abstract interface class SkillRepository {
 
   Future<List<PrerequisiteLink>> getPrerequisiteLinksForSkill(String skillId);
 
+  Future<List<PrerequisiteLink>> getAllPrerequisiteLinks();
+
+  Future<void> clearAllSkills();
+
   /// Returns a deterministic learning order for the target and its prerequisites.
   Future<List<Skill>> getLearningSequence(String targetSkillId);
 

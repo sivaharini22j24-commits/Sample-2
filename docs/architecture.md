@@ -34,6 +34,7 @@ lib/
 │   ├── deleted_skill.dart
 │   └── prerequisite_link.dart
 ├── providers/
+│   ├── app_preferences_provider.dart
 │   ├── skill_database_provider.dart
 │   ├── skill_list_provider.dart
 │   ├── skill_map_provider.dart
@@ -47,6 +48,7 @@ lib/
 ├── services/
 │   ├── skill_database.dart
 │   ├── learning_sequence.dart
+│   ├── sample_roadmap.dart
 │   ├── skill_progress_summary.dart
 │   ├── skill_status.dart
 │   └── prerequisite_validator.dart
@@ -54,6 +56,7 @@ lib/
 │   ├── learning_path_screen.dart
 │   ├── skill_map_screen.dart
 │   ├── skill_detail_screen.dart
+│   ├── settings_screen.dart
 │   └── skills_screen.dart
 └── widgets/
     ├── skill_card.dart
@@ -113,6 +116,9 @@ PrerequisiteLink
   opens its details.
 - **Locked-skill warning:** Ask for confirmation before marking a Locked skill
   understood; allow the user to explicitly continue anyway.
+- **Settings:** Persist theme mode and reduced-motion preference locally.
+  Reset removes all skills and links but preserves preferences; loading the
+  sample roadmap adds its fixed-ID skills and links without replacing user data.
 - **Empty and invalid states:** Explain how to add the first skill, and surface
   load/save failures rather than silently displaying or saving incomplete data.
 
@@ -128,10 +134,18 @@ preferences. Each skill card shows category, level, notes, and understanding
 state. Skills can be marked understood from the list, detail, and Path
 screens; list, map, path, and detail data reload after a successful update.
 The Skills screen summarizes overall and expandable per-category progress.
+Settings saves appearance and reduced-motion preferences and offers a
+non-destructive sample-roadmap loader and a confirmed data reset.
+The map loads all prerequisite links in one repository query and isolates graph
+painting from the rest of the screen. Swiped skills also expose a dismiss action
+to assistive technology and can be restored with Undo.
+
 The Map destination uses graphview's layered Sugiyama layout, draws an
 arrow from each prerequisite to the skill it unlocks, supports pan and zoom,
-and opens skill details when a node is tapped. Path allows a target skill to
-be selected and displays its target-specific sequence as numbered steps.
+and opens skill details when a node is tapped. Screen-reader labels include
+each node's status, prerequisites, and unlocked skills. Path allows a target
+skill to be selected and displays its target-specific sequence as numbered
+steps.
 Opening a card shows its prerequisites and the skills that depend on
 it, with empty states for either relationship. A searchable prerequisite
 picker excludes the current skill and supports linking and unlinking while the
@@ -143,6 +157,13 @@ prerequisite link attached to it.
 This keeps the map and list views backed by the same skill and prerequisite
 records, so editing relationships updates both views without duplicating
 persistence logic.
+
+## Android release
+
+The Android launcher icon sources and release signing setup are kept in the
+project; signing secrets stay local and ignored by Git. See
+[release.md](./release.md) for keystore creation, APK build, and signature
+verification steps.
 
 ## Persistence
 

@@ -156,6 +156,22 @@ class SqfliteSkillRepository implements SkillRepository {
   }
 
   @override
+  Future<List<PrerequisiteLink>> getAllPrerequisiteLinks() async {
+    final rows = await _database.query(
+      'skill_prerequisites',
+      orderBy: 'skill_id, prerequisite_id',
+    );
+    return rows.map(PrerequisiteLink.fromMap).toList(growable: false);
+  }
+
+  @override
+  Future<void> clearAllSkills() async {
+    await _database.transaction((transaction) async {
+      await transaction.delete('skills');
+    });
+  }
+
+  @override
   Future<List<Skill>> getLearningSequence(String targetSkillId) async {
     return _database.transaction((transaction) async {
       final skillRows = await transaction.query(

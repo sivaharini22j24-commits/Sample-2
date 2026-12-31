@@ -1,30 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'providers/app_preferences_provider.dart';
 import 'screens/learning_path_screen.dart';
 import 'screens/skill_map_screen.dart';
+import 'screens/settings_screen.dart';
 import 'screens/skills_screen.dart';
 import 'theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final preferences = await SharedPreferences.getInstance();
+
   runApp(
-    const ProviderScope(
-      child: SkillPrerequisiteApp(),
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(preferences),
+      ],
+      child: const SkillPrerequisiteApp(),
     ),
   );
 }
 
-class SkillPrerequisiteApp extends StatelessWidget {
+class SkillPrerequisiteApp extends ConsumerWidget {
   const SkillPrerequisiteApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final preferences = ref.watch(appPreferencesProvider);
+
     return MaterialApp(
       title: 'Skill Prerequisite Map',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: preferences.themeMode,
+      themeAnimationDuration: preferences.reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
+      themeAnimationCurve: Curves.easeInOutCubic,
+      builder: (context, child) {
+        final mediaQuery = MediaQuery.of(context);
+        return MediaQuery(
+          data: mediaQuery.copyWith(
+            disableAnimations:
+                mediaQuery.disableAnimations || preferences.reduceMotion,
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       home: const SkillMapHomePage(),
     );
   }
@@ -53,11 +78,7 @@ class _SkillMapHomePageState extends State<SkillMapHomePage> {
           const SkillsScreen(),
           SkillMapScreen(isActive: _selectedIndex == 1),
           LearningPathScreen(isActive: _selectedIndex == 2),
-          const _FeatureTab(
-            icon: Icons.settings_outlined,
-            title: 'Settings',
-            message: 'Light or dark appearance follows your device setting.',
-          ),
+          const SettingsScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -89,52 +110,6 @@ class _SkillMapHomePageState extends State<SkillMapHomePage> {
             label: 'Settings',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FeatureTab extends StatelessWidget {
-  const _FeatureTab({
-    required this.icon,
-    required this.title,
-    required this.message,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 64,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(height: 20),
-              Text(
-                title,
-                style: Theme.of(context).textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                style: Theme.of(context).textTheme.bodyLarge,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

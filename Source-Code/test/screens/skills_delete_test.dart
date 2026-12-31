@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/main.dart';
 import 'package:rainwater_calculator/models/deleted_skill.dart';
 import 'package:rainwater_calculator/models/prerequisite_link.dart';
 import 'package:rainwater_calculator/models/skill.dart';
 import 'package:rainwater_calculator/models/skill_detail.dart';
+import 'package:rainwater_calculator/providers/app_preferences_provider.dart';
 import 'package:rainwater_calculator/providers/skill_repository_provider.dart';
 import 'package:rainwater_calculator/repositories/skill_repository.dart';
 
@@ -107,6 +109,17 @@ class _MemorySkillRepository implements SkillRepository {
     String skillId,
   ) async {
     return links.where((link) => link.skillId == skillId).toList();
+  }
+
+  @override
+  Future<List<PrerequisiteLink>> getAllPrerequisiteLinks() async {
+    return List.of(links);
+  }
+
+  @override
+  Future<void> clearAllSkills() async {
+    _skills.clear();
+    links.clear();
   }
 
   @override
@@ -289,6 +302,127 @@ void main() {
       await tester.pumpAndSettle();
 
       expect((await repository.getSkill('flutter'))?.understood, isTrue);
+    },
+  );
+
+  testWidgets(
+    'sample roadmap adds skills and links once',
+    (tester) async {
+      final repository = _MemorySkillRepository(
+        skills: const [],
+        links: const [],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            skillRepositoryProvider.overrideWith((ref) async => repository),
+          ],
+          child: const SkillPrerequisiteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Settings').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Load sample roadmap'));
+      await tester.pumpAndSettle();
+
+      expect(await repository.getSkills(), hasLength(5));
+      expect(repository.links, hasLength(5));
+
+      await tester.tap(find.text('Load sample roadmap'));
+      await tester.pumpAndSettle();
+      expect(repository.links, hasLength(5));
+      expect(find.text('Sample roadmap is already loaded.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'map nodes announce status and prerequisite relationships',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      final repository = _MemorySkillRepository(
+        skills: const [
+          Skill(id: 'basics', name: 'Basics'),
+          Skill(id: 'flutter', name: 'Flutter'),
+        ],
+        links: const [
+          PrerequisiteLink(skillId: 'flutter', prerequisiteId: 'basics'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            skillRepositoryProvider.overrideWith((ref) async => repository),
+          ],
+          child: const SkillPrerequisiteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Map').last);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.bySemanticsLabel(
+          'Basics. Ready. Prerequisites: none. Unlocks: Flutter.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Flutter. Locked. Prerequisites: Basics. Unlocks: none.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'reset removes all skill data after confirmation',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        appThemeModePreferenceKey: 'dark',
+        appReduceMotionPreferenceKey: true,
+      });
+      final preferences = await SharedPreferences.getInstance();
+      final repository = _MemorySkillRepository(
+        skills: const [
+          Skill(id: 'basics', name: 'Basics'),
+          Skill(id: 'flutter', name: 'Flutter'),
+        ],
+        links: const [
+          PrerequisiteLink(skillId: 'flutter', prerequisiteId: 'basics'),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            skillRepositoryProvider.overrideWith((ref) async => repository),
+            sharedPreferencesProvider.overrideWithValue(preferences),
+          ],
+          child: const SkillPrerequisiteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Settings').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset all skill data'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reset all skill data?'), findsOneWidget);
+
+      await tester.tap(find.text('Reset data'));
+      await tester.pumpAndSettle();
+      expect(await repository.getSkills(), isEmpty);
+      expect(repository.links, isEmpty);
+      expect(
+        find.text('Skill data reset. Saved preferences were kept.'),
+        findsOneWidget,
+      );
+      expect(preferences.getString(appThemeModePreferenceKey), 'dark');
+      expect(preferences.getBool(appReduceMotionPreferenceKey), isTrue);
     },
   );
 }

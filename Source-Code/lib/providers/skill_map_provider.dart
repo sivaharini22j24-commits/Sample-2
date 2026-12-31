@@ -11,12 +11,7 @@ final skillMapProvider = FutureProvider<SkillMapData>((ref) async {
   }
 
   final repository = await ref.watch(skillRepositoryProvider.future);
-  final linksBySkill = await Future.wait(
-    skills.map(
-      (skill) => repository.getPrerequisiteLinksForSkill(skill.id),
-    ),
-  );
-  final links = linksBySkill.expand((skillLinks) => skillLinks);
+  final links = await repository.getAllPrerequisiteLinks();
   final skillIds = skills.map((skill) => skill.id).toSet();
   for (final link in links) {
     if (!skillIds.contains(link.skillId) ||

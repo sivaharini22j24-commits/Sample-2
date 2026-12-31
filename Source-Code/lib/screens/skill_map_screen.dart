@@ -106,6 +106,9 @@ class _SkillGraph extends StatelessWidget {
       graph.addNode(node);
     }
 
+    final skillById = {for (final skill in data.skills) skill.id: skill};
+    final prerequisitesBySkillId = <String, List<String>>{};
+    final dependentsBySkillId = <String, List<String>>{};
     for (final link in data.links) {
       final prerequisite = nodesBySkillId[link.prerequisiteId];
       final dependent = nodesBySkillId[link.skillId];
@@ -115,9 +118,14 @@ class _SkillGraph extends StatelessWidget {
         );
       }
       graph.addEdge(prerequisite, dependent);
+      prerequisitesBySkillId
+          .putIfAbsent(link.skillId, () => [])
+          .add(skillById[link.prerequisiteId]!.name);
+      dependentsBySkillId
+          .putIfAbsent(link.prerequisiteId, () => [])
+          .add(skillById[link.skillId]!.name);
     }
 
-    final skillById = {for (final skill in data.skills) skill.id: skill};
     final statusResolver = SkillStatusResolver(
       skills: data.skills,
       links: data.links,
@@ -148,22 +156,37 @@ class _SkillGraph extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: GraphView.builder(
-            graph: graph,
-            algorithm: SugiyamaAlgorithm(configuration),
-            controller: controller,
-            autoZoomToFit: true,
-            builder: (node) {
-              final skillId = node.key?.value.toString();
-              final skill = skillById[skillId];
-              if (skill == null) {
-                throw StateError('The map contains a node without a skill.');
-              }
-              return _SkillMapNode(
-                skill: skill,
-                status: statusResolver.statusFor(skill),
-              );
-            },
+          child: RepaintBoundary(
+            child: GraphView.builder(
+              graph: graph,
+              algorithm: SugiyamaAlgorithm(configuration),
+              controller: controller,
+              autoZoomToFit: true,
+              builder: (node) {
+                final skillId = node.key?.value.toString();
+                final skill = skillById[skillId];
+                if (skill == null) {
+                  throw StateError('The map contains a node without a skill.');
+                }
+                final prerequisites = List<String>.of(
+                  prerequisitesBySkillId[skill.id] ?? const <String>[],
+                );
+                final dependents = List<String>.of(
+                  dependentsBySkillId[skill.id] ?? const <String>[],
+                );
+                prerequisites.sort(_compareSkillNames);
+                dependents.sort(_compareSkillNames);
+                final status = statusResolver.statusFor(skill);
+                return _SkillMapNode(
+                  skill: skill,
+                  status: status,
+                  semanticsLabel:
+                      '${skill.name}. ${_statusLabel(status)}. '
+                      'Prerequisites: ${_relationLabel(prerequisites)}. '
+                      'Unlocks: ${_relationLabel(dependents)}.',
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -175,10 +198,12 @@ class _SkillMapNode extends StatelessWidget {
   const _SkillMapNode({
     required this.skill,
     required this.status,
+    required this.semanticsLabel,
   });
 
   final Skill skill;
   final SkillStatus status;
+  final String semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -188,49 +213,75 @@ class _SkillMapNode extends StatelessWidget {
         .where((value) => value.trim().isNotEmpty)
         .join(' • ');
 
-    return SizedBox(
-      width: 200,
-      child: Card(
-        color: status == SkillStatus.understood
-            ? colorScheme.secondaryContainer
-            : null,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (context) => SkillDetailScreen(skillId: skill.id),
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  skill.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
+    void openSkill() {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => SkillDetailScreen(skillId: skill.id),
+        ),
+      );
+    }
+
+    return Semantics(
+      button: true,
+      label: semanticsLabel,
+      onTap: openSkill,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: 200,
+          child: Card(
+            color: status == SkillStatus.understood
+                ? colorScheme.secondaryContainer
+                : null,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: openSkill,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      skill.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    if (metadata.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        metadata,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    SkillStatusBadge(status: status),
+                  ],
                 ),
-                if (metadata.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    metadata,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-                const SizedBox(height: 8),
-                SkillStatusBadge(status: status),
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+int _compareSkillNames(String left, String right) {
+  final comparison = left.toLowerCase().compareTo(right.toLowerCase());
+  return comparison == 0 ? left.compareTo(right) : comparison;
+}
+
+String _relationLabel(List<String> skillNames) {
+  return skillNames.isEmpty ? 'none' : skillNames.join(', ');
+}
+
+String _statusLabel(SkillStatus status) {
+  return switch (status) {
+    SkillStatus.locked => 'Locked',
+    SkillStatus.ready => 'Ready',
+    SkillStatus.understood => 'Understood',
+  };
 }

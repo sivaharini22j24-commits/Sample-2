@@ -28,7 +28,11 @@ class SkillProgressOverview extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: LinearProgressIndicator(value: overall.fraction),
+            child: LinearProgressIndicator(
+              value: overall.fraction,
+              semanticsLabel: 'Overall skill progress',
+              semanticsValue: '${overall.percentage} percent',
+            ),
           ),
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -70,7 +74,11 @@ class _CategoryProgressRow extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          LinearProgressIndicator(value: stats.fraction),
+          LinearProgressIndicator(
+            value: stats.fraction,
+            semanticsLabel: '${category.label} progress',
+            semanticsValue: '${stats.percentage} percent',
+          ),
         ],
       ),
     );

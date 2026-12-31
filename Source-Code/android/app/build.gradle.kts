@@ -1,8 +1,41 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties()
+if (keystorePropertiesFile.isFile) {
+    keystorePropertiesFile.inputStream().use { input ->
+        keystoreProperties.load(input)
+    }
+}
+val requiredSigningProperties = listOf(
+    "keyAlias",
+    "keyPassword",
+    "storeFile",
+    "storePassword",
+)
+val releaseSigningPropertiesConfigured = requiredSigningProperties.all { key ->
+    val value = keystoreProperties.getProperty(key)
+    !value.isNullOrBlank() && !value.startsWith("REPLACE_")
+}
+val releaseStoreFile = keystoreProperties.getProperty("storeFile")?.let {
+    file(it)
+}
+val releaseSigningError = when {
+    !releaseSigningPropertiesConfigured ->
+        "Release signing is not configured. Fill in android/key.properties "
+            + "using android/key.properties.example."
+    releaseStoreFile?.isFile != true ->
+        "The release keystore was not found at "
+            + "${releaseStoreFile?.path ?: "the configured storeFile path"}."
+    else -> null
+}
+val releaseSigningConfigured = releaseSigningError == null
 
 android {
     namespace = "com.example.rainwater_calculator"
@@ -29,11 +62,39 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (releaseSigningConfigured) {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = requireNotNull(releaseStoreFile)
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (releaseSigningConfigured) {
+                signingConfigs.getByName("release")
+            } else {
+                null
+            }
+        }
+    }
+}
+
+tasks.configureEach {
+    if (
+        name == "validateSigningRelease" ||
+        name == "assembleRelease" ||
+        name == "bundleRelease"
+    ) {
+        doFirst {
+            val signingError = releaseSigningError
+            if (signingError != null) {
+                throw GradleException(signingError)
+            }
         }
     }
 }

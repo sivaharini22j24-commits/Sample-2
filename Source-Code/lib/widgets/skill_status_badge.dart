@@ -39,14 +39,22 @@ class SkillStatusBadge extends StatelessWidget {
         break;
     }
 
-    return Chip(
-      avatar: Icon(icon, size: 18, color: foregroundColor),
-      label: Text(
-        label,
-        style: TextStyle(color: foregroundColor),
+    return AnimatedSwitcher(
+      duration: MediaQuery.of(context).disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: Chip(
+        key: ValueKey(status),
+        avatar: Icon(icon, size: 18, color: foregroundColor),
+        label: Text(
+          label,
+          style: TextStyle(color: foregroundColor),
+        ),
+        backgroundColor: backgroundColor,
+        visualDensity: VisualDensity.compact,
       ),
-      backgroundColor: backgroundColor,
-      visualDensity: VisualDensity.compact,
     );
   }
 }
