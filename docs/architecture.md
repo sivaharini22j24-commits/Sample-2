@@ -99,6 +99,11 @@ PrerequisiteLink
 - **Progress status:** A skill is **Understood** when its flag is set, **Ready**
   when it is not understood and all direct prerequisites are understood, and
   otherwise **Locked**. Use the same theme-aware label and color on each view.
+- **Next-skill guidance:** Suggest the first Ready skill alphabetically by
+  case-insensitive name, then ID, on the Skills screen. Tapping the suggestion
+  opens its details.
+- **Locked-skill warning:** Ask for confirmation before marking a Locked skill
+  understood; allow the user to explicitly continue anyway.
 - **Empty and invalid states:** Explain how to add the first skill, and surface
   load/save failures rather than silently displaying or saving incomplete data.
 

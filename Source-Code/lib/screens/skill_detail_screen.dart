@@ -29,7 +29,10 @@ class SkillDetailScreen extends ConsumerWidget {
           data: (value) => value == null
               ? const []
               : [
-                  SkillUnderstandingButton(skill: value.skill),
+                  SkillUnderstandingButton(
+                    skill: value.skill,
+                    status: skillStatusFor(value.skill, value.prerequisites),
+                  ),
                   IconButton(
                     tooltip: 'Edit skill',
                     onPressed: () => _editSkill(context, value.skill),

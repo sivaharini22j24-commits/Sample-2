@@ -30,17 +30,28 @@ class SkillsScreen extends ConsumerWidget {
             skills: items,
             links: mapData.links,
           );
+          final suggestedSkill = statusResolver.suggestNextReadySkill(items);
+          final suggestionOffset = suggestedSkill == null ? 0 : 1;
 
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: ListView.separated(
                 padding: const EdgeInsets.all(16),
-                itemCount: items.length,
+                itemCount: items.length + suggestionOffset,
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 8),
                 itemBuilder: (context, index) {
-                  final skill = items[index];
+                  if (suggestedSkill != null && index == 0) {
+                    return _NextSkillSuggestion(
+                      skill: suggestedSkill,
+                      onTap: () => _showSkillDetail(
+                        context,
+                        suggestedSkill.id,
+                      ),
+                    );
+                  }
+                  final skill = items[index - suggestionOffset];
                   DeletedSkill? deletedSkill;
 
                   return Dismissible(
@@ -193,6 +204,40 @@ class SkillsScreen extends ConsumerWidget {
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
+    );
+  }
+}
+
+class _NextSkillSuggestion extends StatelessWidget {
+  const _NextSkillSuggestion({
+    required this.skill,
+    required this.onTap,
+  });
+
+  final Skill skill;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Card(
+      color: colorScheme.primaryContainer,
+      child: ListTile(
+        leading: Icon(
+          Icons.lightbulb_outline,
+          color: colorScheme.onPrimaryContainer,
+        ),
+        title: const Text('Suggested next skill'),
+        subtitle: Text(
+          '${skill.name} is Ready to learn; all prerequisites are understood.',
+        ),
+        trailing: Icon(
+          Icons.arrow_forward,
+          color: colorScheme.onPrimaryContainer,
+        ),
+        onTap: onTap,
+      ),
     );
   }
 }

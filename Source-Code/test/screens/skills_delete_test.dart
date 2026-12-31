@@ -242,4 +242,52 @@ void main() {
       expect(find.byTooltip('Mark as learning'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'warns before marking a Locked skill understood and allows confirmation',
+    (tester) async {
+      final repository = _MemorySkillRepository(
+        skills: const [
+          Skill(id: 'basics', name: 'Basics'),
+          Skill(id: 'flutter', name: 'Flutter'),
+        ],
+        links: const [
+          PrerequisiteLink(skillId: 'flutter', prerequisiteId: 'basics'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            skillRepositoryProvider.overrideWith((ref) async => repository),
+          ],
+          child: const SkillPrerequisiteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Mark as understood').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Prerequisites not understood'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'one or more prerequisites are not marked understood',
+        ),
+        findsOneWidget,
+      );
+      expect((await repository.getSkill('flutter'))?.understood, isFalse);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect((await repository.getSkill('flutter'))?.understood, isFalse);
+
+      await tester.tap(find.byTooltip('Mark as understood').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mark anyway'));
+      await tester.pumpAndSettle();
+
+      expect((await repository.getSkill('flutter'))?.understood, isTrue);
+    },
+  );
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rainwater_calculator/main.dart';
+import 'package:rainwater_calculator/models/prerequisite_link.dart';
 import 'package:rainwater_calculator/models/skill.dart';
 import 'package:rainwater_calculator/models/skill_detail.dart';
 import 'package:rainwater_calculator/models/skill_map_data.dart';
@@ -10,12 +11,15 @@ import 'package:rainwater_calculator/providers/skill_detail_provider.dart';
 import 'package:rainwater_calculator/providers/skill_list_provider.dart';
 import 'package:rainwater_calculator/providers/skill_map_provider.dart';
 
-Widget _appWithSkills(List<Skill> skills) {
+Widget _appWithSkills(
+  List<Skill> skills, {
+  List<PrerequisiteLink> links = const [],
+}) {
   return ProviderScope(
     overrides: [
       skillListProvider.overrideWith((ref) async => skills),
       skillMapProvider.overrideWith(
-        (ref) async => SkillMapData(skills: skills, links: const []),
+        (ref) async => SkillMapData(skills: skills, links: links),
       ),
     ],
     child: const SkillPrerequisiteApp(),
@@ -64,6 +68,41 @@ void main() {
       expect(find.text('Programming • Beginner'), findsOneWidget);
       expect(find.text('Learn types and functions.'), findsOneWidget);
       expect(find.text('Understood'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'suggests the first Ready skill by name and skips Locked skills',
+    (tester) async {
+      await tester.pumpWidget(
+        _appWithSkills(
+          const [
+            Skill(id: 'locked', name: 'Aardvark'),
+            Skill(id: 'basics', name: 'Basics'),
+            Skill(id: 'zulu', name: 'Zulu'),
+            Skill(id: 'alpha', name: 'Alpha'),
+          ],
+          links: const [
+            PrerequisiteLink(
+              skillId: 'locked',
+              prerequisiteId: 'basics',
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Suggested next skill'), findsOneWidget);
+      expect(
+        find.text('Alpha is Ready to learn; all prerequisites are understood.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Aardvark is Ready to learn; all prerequisites are understood.',
+        ),
+        findsNothing,
+      );
     },
   );
 

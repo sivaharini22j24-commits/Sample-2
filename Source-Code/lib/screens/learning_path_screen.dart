@@ -216,6 +216,7 @@ class _LearningSteps extends StatelessWidget {
           separatorBuilder: (context, index) => const SizedBox(height: 8),
           itemBuilder: (context, index) {
             final skill = sequence[index];
+            final status = statusResolver.statusFor(skill);
             final metadata = [skill.category, skill.level]
                 .whereType<String>()
                 .where((value) => value.trim().isNotEmpty)
@@ -236,11 +237,14 @@ class _LearningSteps extends StatelessWidget {
                       const SizedBox(height: 4),
                     ],
                     SkillStatusBadge(
-                      status: statusResolver.statusFor(skill),
+                      status: status,
                     ),
                   ],
                 ),
-                trailing: SkillUnderstandingButton(skill: skill),
+                trailing: SkillUnderstandingButton(
+                  skill: skill,
+                  status: status,
+                ),
               ),
             );
           },

@@ -47,4 +47,19 @@ class SkillStatusResolver {
     ];
     return skillStatusFor(skill, prerequisites);
   }
+
+  Skill? suggestNextReadySkill(Iterable<Skill> skills) {
+    final readySkills = [
+      for (final skill in skills)
+        if (statusFor(skill) == SkillStatus.ready) skill,
+    ]..sort((left, right) {
+        final nameComparison =
+            left.name.toLowerCase().compareTo(right.name.toLowerCase());
+        return nameComparison == 0
+            ? left.id.compareTo(right.id)
+            : nameComparison;
+      });
+
+    return readySkills.isEmpty ? null : readySkills.first;
+  }
 }

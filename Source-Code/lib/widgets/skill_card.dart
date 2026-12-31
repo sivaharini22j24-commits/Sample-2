@@ -64,7 +64,7 @@ class SkillCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SkillStatusBadge(status: status),
-            SkillUnderstandingButton(skill: skill),
+            SkillUnderstandingButton(skill: skill, status: status),
           ],
         ),
       ),
