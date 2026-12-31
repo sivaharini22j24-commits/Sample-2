@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/skill.dart';
 import '../models/skill_detail.dart';
 import '../providers/skill_detail_provider.dart';
+import '../widgets/prerequisite_picker_dialog.dart';
 import '../widgets/skill_form_dialog.dart';
 
 class SkillDetailScreen extends ConsumerWidget {
@@ -120,6 +121,14 @@ class _SkillDetailContent extends StatelessWidget {
                 ),
               ),
             ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonalIcon(
+                onPressed: () => _managePrerequisites(context, detail),
+                icon: const Icon(Icons.link),
+                label: const Text('Manage prerequisites'),
+              ),
+            ),
             const SizedBox(height: 20),
             _SkillRelationshipSection(
               title: 'Prerequisites',
@@ -136,6 +145,21 @@ class _SkillDetailContent extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _managePrerequisites(
+    BuildContext context,
+    SkillDetail detail,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => PrerequisitePickerDialog(
+        skillId: detail.skill.id,
+        initialPrerequisiteIds: {
+          for (final prerequisite in detail.prerequisites) prerequisite.id,
+        },
       ),
     );
   }

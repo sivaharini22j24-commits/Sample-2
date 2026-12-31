@@ -49,7 +49,8 @@ lib/
 │   └── skills_screen.dart
 └── widgets/
     ├── skill_card.dart
-    └── skill_form_dialog.dart
+    ├── skill_form_dialog.dart
+    └── prerequisite_picker_dialog.dart
 ```
 
 Add graph logic alongside the skill feature when learning-sequence behavior is
@@ -99,15 +100,16 @@ captures category, level, and notes. Map shows prerequisite relationships;
 Path shows the target-specific learning sequence; Settings holds app
 preferences. Each skill card shows category, level, notes, and understanding
 state. Opening a card shows its prerequisites and the skills that depend on
-it, with empty states for either relationship. Prerequisite selection belongs
-in a separate flow that rejects self-links and cycles. The sequence screen
-shows the topologically ordered skills and lets users mark each understood.
+it, with empty states for either relationship. A searchable prerequisite
+picker excludes the current skill and supports linking and unlinking while the
+repository rejects circular dependencies. The sequence screen shows the
+topologically ordered skills and lets users mark each understood.
 Skills can be swiped away; Undo restores the deleted skill and every
 prerequisite link attached to it.
 
 This list-based presentation keeps the first version easy to use and test.
-Drawn graph visualization, search, and filtering can be added later without
-changing the stored model.
+Drawn graph visualization and broader map/list filtering can be added later
+without changing the stored model.
 
 ## Persistence
 
