@@ -29,11 +29,13 @@ lib/
 ├── app.dart
 ├── models/
 │   ├── skill.dart
+│   ├── skill_detail.dart
 │   ├── deleted_skill.dart
 │   └── prerequisite_link.dart
 ├── providers/
 │   ├── skill_database_provider.dart
 │   ├── skill_list_provider.dart
+│   ├── skill_detail_provider.dart
 │   └── skill_repository_provider.dart
 ├── repositories/
 │   ├── skill_repository.dart
@@ -43,6 +45,7 @@ lib/
 │   ├── learning_sequence.dart
 │   └── prerequisite_validator.dart
 ├── screens/
+│   ├── skill_detail_screen.dart
 │   └── skills_screen.dart
 └── widgets/
     ├── skill_card.dart
@@ -95,10 +98,12 @@ and shows a friendly empty state when the list is empty; it will also own the
 captures category, level, and notes. Map shows prerequisite relationships;
 Path shows the target-specific learning sequence; Settings holds app
 preferences. Each skill card shows category, level, notes, and understanding
-state. Prerequisite selection belongs in a separate flow that rejects
-self-links and cycles. The sequence screen shows the topologically ordered
-skills and lets users mark each understood. Skills can be swiped away; Undo
-restores the deleted skill and every prerequisite link attached to it.
+state. Opening a card shows its prerequisites and the skills that depend on
+it, with empty states for either relationship. Prerequisite selection belongs
+in a separate flow that rejects self-links and cycles. The sequence screen
+shows the topologically ordered skills and lets users mark each understood.
+Skills can be swiped away; Undo restores the deleted skill and every
+prerequisite link attached to it.
 
 This list-based presentation keeps the first version easy to use and test.
 Drawn graph visualization, search, and filtering can be added later without
@@ -128,8 +133,8 @@ restore the skill and links together.
   and preserve state when invalid links are rejected.
 - Repository tests: round-trip skills including prerequisite IDs and
   understanding state.
-- Widget tests: create a skill, choose prerequisites, and mark it understood
-  from the learning sequence.
+- Widget tests: cover the skill list, form validation, detail relationships,
+  swipe-delete undo, and the learning sequence.
 
 ## Implementation order
 

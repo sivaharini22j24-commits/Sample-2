@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/deleted_skill.dart';
 import '../models/skill.dart';
+import '../providers/skill_detail_provider.dart';
 import '../providers/skill_list_provider.dart';
 import '../providers/skill_repository_provider.dart';
+import 'skill_detail_screen.dart';
 import '../widgets/skill_card.dart';
 import '../widgets/skill_form_dialog.dart';
 
@@ -94,14 +96,12 @@ class SkillsScreen extends ConsumerWidget {
                         );
                         return;
                       }
+                      ref.invalidate(skillDetailProvider(deleted.skill.id));
                       _showUndoMessage(context, ref, deleted);
                     },
                     child: SkillCard(
                       skill: skill,
-                      onTap: () => _showSkillForm(
-                        context,
-                        skill: skill,
-                      ),
+                      onTap: () => _showSkillDetail(context, skill.id),
                     ),
                   ),
                 },
@@ -140,6 +140,14 @@ class SkillsScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _showSkillDetail(BuildContext context, String skillId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => SkillDetailScreen(skillId: skillId),
+      ),
+    );
+  }
+
   void _showUndoMessage(
     BuildContext context,
     WidgetRef ref,
@@ -156,6 +164,7 @@ class SkillsScreen extends ConsumerWidget {
               final repository = await ref.read(skillRepositoryProvider.future);
               await repository.restoreDeletedSkill(deletedSkill);
               ref.invalidate(skillListProvider);
+              ref.invalidate(skillDetailProvider(deletedSkill.skill.id));
               messenger.hideCurrentSnackBar();
               messenger.showSnackBar(
                 const SnackBar(

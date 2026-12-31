@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rainwater_calculator/main.dart';
 import 'package:rainwater_calculator/models/skill.dart';
+import 'package:rainwater_calculator/models/skill_detail.dart';
+import 'package:rainwater_calculator/providers/skill_detail_provider.dart';
 import 'package:rainwater_calculator/providers/skill_list_provider.dart';
 
 Widget _appWithSkills(List<Skill> skills) {
@@ -76,20 +78,39 @@ void main() {
   );
 
   testWidgets(
-    'tapping a skill opens the edit form with existing values',
+    'skill details show prerequisites and dependents and allow editing',
     (tester) async {
+      const skill = Skill(
+        id: 'dart',
+        name: 'Dart',
+        category: 'Programming',
+      );
+      final detail = SkillDetail(
+        skill: skill,
+        prerequisites: const [Skill(id: 'basics', name: 'Programming basics')],
+        dependents: const [Skill(id: 'flutter', name: 'Flutter')],
+      );
+
       await tester.pumpWidget(
-        _appWithSkills([
-          const Skill(
-            id: 'dart',
-            name: 'Dart',
-            category: 'Programming',
-          ),
-        ]),
+        ProviderScope(
+          overrides: [
+            skillListProvider.overrideWith((ref) async => [skill]),
+            skillDetailProvider('dart').overrideWith((ref) async => detail),
+          ],
+          child: const SkillPrerequisiteApp(),
+        ),
       );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Dart'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Prerequisites'), findsOneWidget);
+      expect(find.text('Programming basics'), findsOneWidget);
+      expect(find.text('Skills that depend on this'), findsOneWidget);
+      expect(find.text('Flutter'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Edit skill'));
       await tester.pumpAndSettle();
 
       expect(find.text('Edit skill'), findsOneWidget);

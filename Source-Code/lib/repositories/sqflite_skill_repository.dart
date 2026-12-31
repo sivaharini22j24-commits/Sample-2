@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/deleted_skill.dart';
 import '../models/prerequisite_link.dart';
 import '../models/skill.dart';
+import '../models/skill_detail.dart';
 import '../services/learning_sequence.dart';
 import '../services/prerequisite_validator.dart';
 import 'skill_repository.dart';
@@ -30,6 +31,50 @@ class SqfliteSkillRepository implements SkillRepository {
       limit: 1,
     );
     return rows.isEmpty ? null : Skill.fromMap(rows.single);
+  }
+
+  @override
+  Future<SkillDetail?> getSkillDetail(String id) {
+    return _database.transaction((transaction) async {
+      final skillRows = await transaction.query(
+        'skills',
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (skillRows.isEmpty) {
+        return null;
+      }
+
+      final prerequisiteRows = await transaction.rawQuery(
+        '''
+        SELECT prerequisite.*
+        FROM skills AS prerequisite
+        INNER JOIN skill_prerequisites AS link
+          ON link.prerequisite_id = prerequisite.id
+        WHERE link.skill_id = ?
+        ORDER BY prerequisite.name COLLATE NOCASE
+        ''',
+        [id],
+      );
+      final dependentRows = await transaction.rawQuery(
+        '''
+        SELECT dependent.*
+        FROM skills AS dependent
+        INNER JOIN skill_prerequisites AS link
+          ON link.skill_id = dependent.id
+        WHERE link.prerequisite_id = ?
+        ORDER BY dependent.name COLLATE NOCASE
+        ''',
+        [id],
+      );
+
+      return SkillDetail(
+        skill: Skill.fromMap(skillRows.single),
+        prerequisites: prerequisiteRows.map(Skill.fromMap),
+        dependents: dependentRows.map(Skill.fromMap),
+      );
+    });
   }
 
   @override

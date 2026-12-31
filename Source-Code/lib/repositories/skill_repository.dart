@@ -1,11 +1,15 @@
 import '../models/deleted_skill.dart';
 import '../models/prerequisite_link.dart';
 import '../models/skill.dart';
+import '../models/skill_detail.dart';
 
 abstract interface class SkillRepository {
   Future<List<Skill>> getSkills();
 
   Future<Skill?> getSkill(String id);
+
+  /// Returns the skill and the direct skills before and after it in the map.
+  Future<SkillDetail?> getSkillDetail(String id);
 
   Future<void> createSkill(Skill skill);
 

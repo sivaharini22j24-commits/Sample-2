@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/skill.dart';
+import '../providers/skill_detail_provider.dart';
 import '../providers/skill_list_provider.dart';
 import '../providers/skill_repository_provider.dart';
 
@@ -83,6 +84,10 @@ class _SkillFormDialogState extends ConsumerState<SkillFormDialog> {
         return;
       }
       ref.invalidate(skillListProvider);
+      final editedSkill = widget.skill;
+      if (editedSkill != null) {
+        ref.invalidate(skillDetailProvider(editedSkill.id));
+      }
       Navigator.of(context).pop();
     } catch (error) {
       if (!mounted) {

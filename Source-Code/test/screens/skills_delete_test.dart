@@ -6,6 +6,7 @@ import 'package:rainwater_calculator/main.dart';
 import 'package:rainwater_calculator/models/deleted_skill.dart';
 import 'package:rainwater_calculator/models/prerequisite_link.dart';
 import 'package:rainwater_calculator/models/skill.dart';
+import 'package:rainwater_calculator/models/skill_detail.dart';
 import 'package:rainwater_calculator/providers/skill_repository_provider.dart';
 import 'package:rainwater_calculator/repositories/skill_repository.dart';
 
@@ -30,6 +31,32 @@ class _MemorySkillRepository implements SkillRepository {
       }
     }
     return null;
+  }
+
+  @override
+  Future<SkillDetail?> getSkillDetail(String id) async {
+    final skill = await getSkill(id);
+    if (skill == null) {
+      return null;
+    }
+
+    final prerequisites = <Skill>[];
+    final dependents = <Skill>[];
+    for (final link in links) {
+      if (link.skillId == id) {
+        final prerequisite = await getSkill(link.prerequisiteId);
+        if (prerequisite != null) prerequisites.add(prerequisite);
+      }
+      if (link.prerequisiteId == id) {
+        final dependent = await getSkill(link.skillId);
+        if (dependent != null) dependents.add(dependent);
+      }
+    }
+    return SkillDetail(
+      skill: skill,
+      prerequisites: prerequisites,
+      dependents: dependents,
+    );
   }
 
   @override
