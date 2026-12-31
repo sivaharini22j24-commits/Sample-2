@@ -29,6 +29,7 @@ lib/
 ├── app.dart
 ├── models/
 │   ├── skill.dart
+│   ├── deleted_skill.dart
 │   └── prerequisite_link.dart
 ├── providers/
 │   ├── skill_database_provider.dart
@@ -96,7 +97,8 @@ Path shows the target-specific learning sequence; Settings holds app
 preferences. Each skill card shows category, level, notes, and understanding
 state. Prerequisite selection belongs in a separate flow that rejects
 self-links and cycles. The sequence screen shows the topologically ordered
-skills and lets users mark each understood.
+skills and lets users mark each understood. Skills can be swiped away; Undo
+restores the deleted skill and every prerequisite link attached to it.
 
 This list-based presentation keeps the first version easy to use and test.
 Drawn graph visualization, search, and filtering can be added later without
@@ -114,7 +116,9 @@ includes a versioned migration from the initial
 Use `SqfliteSkillRepository` for CRUD and prerequisite-link operations. The
 composite primary key prevents duplicate links; adding an existing link is an
 idempotent no-op reported as `false`. Foreign-key violations remain visible to
-callers, and deleting a skill cascades to its prerequisite links.
+callers, and deleting a skill cascades to its prerequisite links. Before a
+swipe-delete, the repository snapshots those links transactionally so Undo can
+restore the skill and links together.
 
 ## Suggested tests
 

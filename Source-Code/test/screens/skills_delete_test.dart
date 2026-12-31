@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:rainwater_calculator/main.dart';
+import 'package:rainwater_calculator/models/deleted_skill.dart';
+import 'package:rainwater_calculator/models/prerequisite_link.dart';
+import 'package:rainwater_calculator/models/skill.dart';
+import 'package:rainwater_calculator/providers/skill_repository_provider.dart';
+import 'package:rainwater_calculator/repositories/skill_repository.dart';
+
+class _MemorySkillRepository implements SkillRepository {
+  _MemorySkillRepository({
+    required List<Skill> skills,
+    required List<PrerequisiteLink> links,
+  }) : _skills = List.of(skills),
+       links = List.of(links);
+
+  final List<Skill> _skills;
+  final List<PrerequisiteLink> links;
+
+  @override
+  Future<List<Skill>> getSkills() async => List.of(_skills);
+
+  @override
+  Future<Skill?> getSkill(String id) async {
+    for (final skill in _skills) {
+      if (skill.id == id) {
+        return skill;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<void> createSkill(Skill skill) async {
+    _skills.add(skill);
+  }
+
+  @override
+  Future<bool> updateSkill(Skill skill) async {
+    final index = _skills.indexWhere((item) => item.id == skill.id);
+    if (index < 0) {
+      return false;
+    }
+    _skills[index] = skill;
+    return true;
+  }
+
+  @override
+  Future<bool> deleteSkill(String id) async {
+    return await deleteSkillWithLinks(id) != null;
+  }
+
+  @override
+  Future<DeletedSkill?> deleteSkillWithLinks(String id) async {
+    final index = _skills.indexWhere((skill) => skill.id == id);
+    if (index < 0) {
+      return null;
+    }
+
+    final skill = _skills.removeAt(index);
+    final deletedLinks = links
+        .where((link) => link.skillId == id || link.prerequisiteId == id)
+        .toList();
+    links.removeWhere(
+      (link) => link.skillId == id || link.prerequisiteId == id,
+    );
+    return DeletedSkill(skill: skill, links: deletedLinks);
+  }
+
+  @override
+  Future<void> restoreDeletedSkill(DeletedSkill deletedSkill) async {
+    _skills.add(deletedSkill.skill);
+    links.addAll(deletedSkill.links);
+  }
+
+  @override
+  Future<List<PrerequisiteLink>> getPrerequisiteLinksForSkill(
+    String skillId,
+  ) async {
+    return links.where((link) => link.skillId == skillId).toList();
+  }
+
+  @override
+  Future<List<Skill>> getLearningSequence(String targetSkillId) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<bool> addPrerequisiteLink(PrerequisiteLink link) async {
+    if (links.any(
+      (existing) =>
+          existing.skillId == link.skillId &&
+          existing.prerequisiteId == link.prerequisiteId,
+    )) {
+      return false;
+    }
+    links.add(link);
+    return true;
+  }
+
+  @override
+  Future<bool> removePrerequisiteLink(PrerequisiteLink link) async {
+    return links.remove(link);
+  }
+}
+
+void main() {
+  testWidgets(
+    'swipe delete can undo and restore prerequisite links',
+    (tester) async {
+      final repository = _MemorySkillRepository(
+        skills: const [
+          Skill(id: 'dart', name: 'Dart'),
+          Skill(id: 'flutter', name: 'Flutter'),
+          Skill(id: 'algorithms', name: 'Algorithms'),
+          Skill(id: 'programming', name: 'Programming'),
+        ],
+        links: const [
+          PrerequisiteLink(skillId: 'flutter', prerequisiteId: 'dart'),
+          PrerequisiteLink(skillId: 'algorithms', prerequisiteId: 'dart'),
+          PrerequisiteLink(skillId: 'dart', prerequisiteId: 'programming'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            skillRepositoryProvider.overrideWith((ref) async => repository),
+          ],
+          child: const SkillPrerequisiteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(
+        find.byKey(const ValueKey('dart')),
+        const Offset(-500, 0),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dart'), findsNothing);
+      expect(repository.links, isEmpty);
+      expect(find.text('Dart deleted.'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dart'), findsOneWidget);
+      expect(repository.links, hasLength(3));
+      expect(
+        repository.links
+            .map((link) => '${link.skillId}:${link.prerequisiteId}'),
+        containsAll([
+          'flutter:dart',
+          'algorithms:dart',
+          'dart:programming',
+        ]),
+      );
+    },
+  );
+}

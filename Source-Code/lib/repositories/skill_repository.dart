@@ -1,3 +1,4 @@
+import '../models/deleted_skill.dart';
 import '../models/prerequisite_link.dart';
 import '../models/skill.dart';
 
@@ -11,6 +12,10 @@ abstract interface class SkillRepository {
   Future<bool> updateSkill(Skill skill);
 
   Future<bool> deleteSkill(String id);
+
+  Future<DeletedSkill?> deleteSkillWithLinks(String id);
+
+  Future<void> restoreDeletedSkill(DeletedSkill deletedSkill);
 
   Future<List<PrerequisiteLink>> getPrerequisiteLinksForSkill(String skillId);
 

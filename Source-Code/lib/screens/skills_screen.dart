@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/deleted_skill.dart';
+import '../models/skill.dart';
 import '../providers/skill_list_provider.dart';
+import '../providers/skill_repository_provider.dart';
 import '../widgets/skill_card.dart';
 import '../widgets/skill_form_dialog.dart';
 
@@ -27,13 +30,81 @@ class SkillsScreen extends ConsumerWidget {
                 itemCount: items.length,
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 8),
-                itemBuilder: (context, index) => SkillCard(
-                  skill: items[index],
-                  onTap: () => _showSkillForm(
-                    context,
-                    skill: items[index],
+                itemBuilder: (context, index) {
+                  final skill = items[index];
+                  DeletedSkill? deletedSkill;
+
+                  return Dismissible(
+                    key: ValueKey(skill.id),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.errorContainer,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.delete_outline,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onErrorContainer,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Delete',
+                            style: TextStyle(
+                              color:
+                                  Theme.of(context).colorScheme.onErrorContainer,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    confirmDismiss: (direction) async {
+                      try {
+                        final repository =
+                            await ref.read(skillRepositoryProvider.future);
+                        deletedSkill =
+                            await repository.deleteSkillWithLinks(skill.id);
+                        if (deletedSkill == null) {
+                          ref.invalidate(skillListProvider);
+                          _showMessage(
+                            context,
+                            'This skill was already deleted. Refresh the list.',
+                          );
+                          return false;
+                        }
+                        return true;
+                      } catch (error) {
+                        _showMessage(context, 'Could not delete skill: $error');
+                        return false;
+                      }
+                    },
+                    onDismissed: (direction) {
+                      ref.invalidate(skillListProvider);
+                      final deleted = deletedSkill;
+                      if (deleted == null) {
+                        _showMessage(
+                          context,
+                          'Could not save this skill for undo.',
+                        );
+                        return;
+                      }
+                      _showUndoMessage(context, ref, deleted);
+                    },
+                    child: SkillCard(
+                      skill: skill,
+                      onTap: () => _showSkillForm(
+                        context,
+                        skill: skill,
+                      ),
+                    ),
                   ),
-                ),
+                },
               ),
             ),
           ),
@@ -66,6 +137,45 @@ class SkillsScreen extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (context) => SkillFormDialog(skill: skill),
+    );
+  }
+
+  void _showUndoMessage(
+    BuildContext context,
+    WidgetRef ref,
+    DeletedSkill deletedSkill,
+  ) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('${deletedSkill.skill.name} deleted.'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            try {
+              final repository = await ref.read(skillRepositoryProvider.future);
+              await repository.restoreDeletedSkill(deletedSkill);
+              ref.invalidate(skillListProvider);
+              messenger.hideCurrentSnackBar();
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Skill and prerequisite links restored.'),
+                ),
+              );
+            } catch (error) {
+              messenger.showSnackBar(
+                SnackBar(content: Text('Could not restore skill: $error')),
+              );
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  void _showMessage(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
     );
   }
 }

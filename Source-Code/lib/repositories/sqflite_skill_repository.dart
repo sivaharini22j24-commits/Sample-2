@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/deleted_skill.dart';
 import '../models/prerequisite_link.dart';
 import '../models/skill.dart';
 import '../services/learning_sequence.dart';
@@ -49,12 +50,51 @@ class SqfliteSkillRepository implements SkillRepository {
 
   @override
   Future<bool> deleteSkill(String id) async {
-    final deletedRows = await _database.delete(
-      'skills',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-    return deletedRows > 0;
+    return await deleteSkillWithLinks(id) != null;
+  }
+
+  @override
+  Future<DeletedSkill?> deleteSkillWithLinks(String id) {
+    return _database.transaction((transaction) async {
+      final skillRows = await transaction.query(
+        'skills',
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (skillRows.isEmpty) {
+        return null;
+      }
+
+      final linkRows = await transaction.query(
+        'skill_prerequisites',
+        where: 'skill_id = ? OR prerequisite_id = ?',
+        whereArgs: [id, id],
+      );
+      final deletedRows = await transaction.delete(
+        'skills',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      if (deletedRows != 1) {
+        throw StateError('Could not delete skill "$id".');
+      }
+
+      return DeletedSkill(
+        skill: Skill.fromMap(skillRows.single),
+        links: linkRows.map(PrerequisiteLink.fromMap),
+      );
+    });
+  }
+
+  @override
+  Future<void> restoreDeletedSkill(DeletedSkill deletedSkill) {
+    return _database.transaction((transaction) async {
+      await transaction.insert('skills', deletedSkill.skill.toMap());
+      for (final link in deletedSkill.links) {
+        await transaction.insert('skill_prerequisites', link.toMap());
+      }
+    });
   }
 
   @override
