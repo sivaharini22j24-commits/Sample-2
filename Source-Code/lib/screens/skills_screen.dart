@@ -316,11 +316,11 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
                       status: statusResolver.statusFor(skill),
                       onTap: () => _showSkillDetail(context, skill.id),
                     ),
-                  ),
+                  );
                 },
               ),
             ),
-          ),
+          );
         },
         error: (error, stackTrace) => Center(
           child: Padding(

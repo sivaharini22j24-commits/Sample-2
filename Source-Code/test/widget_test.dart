@@ -285,7 +285,9 @@ void main() {
         find.byType(NavigationBar),
       );
       expect(
-        navigation.destinations.map((destination) => destination.label),
+        navigation.destinations.map(
+          (destination) => (destination as NavigationDestination).label,
+        ),
         ['Skills', 'Map', 'Path', 'Settings'],
       );
 
@@ -307,7 +309,7 @@ void main() {
       await tester.pumpWidget(_appWithSkills(const []));
 
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-      expect(app.theme.brightness, Brightness.light);
+      expect(app.theme?.brightness, Brightness.light);
       expect(app.darkTheme?.brightness, Brightness.dark);
       expect(app.themeMode, ThemeMode.system);
     },
