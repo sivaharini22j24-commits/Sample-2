@@ -30,11 +30,13 @@ lib/
 ├── models/
 │   ├── skill.dart
 │   ├── skill_detail.dart
+│   ├── skill_map_data.dart
 │   ├── deleted_skill.dart
 │   └── prerequisite_link.dart
 ├── providers/
 │   ├── skill_database_provider.dart
 │   ├── skill_list_provider.dart
+│   ├── skill_map_provider.dart
 │   ├── skill_detail_provider.dart
 │   └── skill_repository_provider.dart
 ├── repositories/
@@ -45,6 +47,7 @@ lib/
 │   ├── learning_sequence.dart
 │   └── prerequisite_validator.dart
 ├── screens/
+│   ├── skill_map_screen.dart
 │   ├── skill_detail_screen.dart
 │   └── skills_screen.dart
 └── widgets/
@@ -53,8 +56,8 @@ lib/
     └── prerequisite_picker_dialog.dart
 ```
 
-Add graph logic alongside the skill feature when learning-sequence behavior is
-implemented. Keep it separate from database SQL.
+Keep graph layout in the screen layer and learning-sequence logic in the
+service layer, separate from database SQL.
 
 ## Core model and behavior
 
@@ -99,7 +102,9 @@ and shows a friendly empty state when the list is empty; it will also own the
 captures category, level, and notes. Map shows prerequisite relationships;
 Path shows the target-specific learning sequence; Settings holds app
 preferences. Each skill card shows category, level, notes, and understanding
-state. Opening a card shows its prerequisites and the skills that depend on
+state. The Map destination uses graphview's layered Sugiyama layout; each
+prerequisite points to the skill it unlocks, and map nodes open skill details.
+Opening a card shows its prerequisites and the skills that depend on
 it, with empty states for either relationship. A searchable prerequisite
 picker excludes the current skill and supports linking and unlinking while the
 repository rejects circular dependencies. The sequence screen shows the
@@ -107,9 +112,9 @@ topologically ordered skills and lets users mark each understood.
 Skills can be swiped away; Undo restores the deleted skill and every
 prerequisite link attached to it.
 
-This list-based presentation keeps the first version easy to use and test.
-Drawn graph visualization and broader map/list filtering can be added later
-without changing the stored model.
+This keeps the map and list views backed by the same skill and prerequisite
+records, so editing relationships updates both views without duplicating
+persistence logic.
 
 ## Persistence
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'screens/skill_map_screen.dart';
 import 'screens/skills_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -47,21 +48,16 @@ class _SkillMapHomePageState extends State<SkillMapHomePage> {
       ),
       body: IndexedStack(
         index: _selectedIndex,
-        children: const [
-          SkillsScreen(),
-          _FeatureTab(
-            icon: Icons.account_tree_outlined,
-            title: 'Build your skill map',
-            message:
-                'Your map will take shape as you connect skills and prerequisites.',
-          ),
-          _FeatureTab(
+        children: [
+          const SkillsScreen(),
+          SkillMapScreen(isActive: _selectedIndex == 1),
+          const _FeatureTab(
             icon: Icons.route_outlined,
             title: 'Choose a learning path',
             message:
                 'Select a target skill to see the steps and prerequisites to learn first.',
           ),
-          _FeatureTab(
+          const _FeatureTab(
             icon: Icons.settings_outlined,
             title: 'Settings',
             message: 'Light or dark appearance follows your device setting.',

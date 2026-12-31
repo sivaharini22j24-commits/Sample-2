@@ -134,6 +134,11 @@ void main() {
         ['Skills', 'Map', 'Path', 'Settings'],
       );
 
+      await tester.tap(find.text('Map').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('No skills to map yet'), findsOneWidget);
+
       await tester.tap(find.text('Path').last);
       await tester.pump();
 

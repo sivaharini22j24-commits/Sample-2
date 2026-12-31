@@ -5,6 +5,7 @@ import '../models/prerequisite_link.dart';
 import '../models/skill.dart';
 import '../providers/skill_detail_provider.dart';
 import '../providers/skill_list_provider.dart';
+import '../providers/skill_map_provider.dart';
 import '../providers/skill_repository_provider.dart';
 import '../services/prerequisite_validator.dart';
 
@@ -73,6 +74,7 @@ class _PrerequisitePickerDialogState
         _isUpdating = false;
       });
       ref.invalidate(skillDetailProvider(widget.skillId));
+      ref.invalidate(skillMapProvider);
     } catch (error) {
       if (!mounted) {
         return;
