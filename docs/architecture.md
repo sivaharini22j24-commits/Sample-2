@@ -20,8 +20,8 @@ boundary:
    schema migrations out of widgets; feature operations can later be exposed
    through a repository without changing the UI.
 4. **Graph utilities** reject self-links and cycles and derive the learning
-   sequence. Run link validation inside the insert transaction so concurrent
-   writes cannot invalidate the check.
+   sequence for a selected target. Run link validation inside the insert
+   transaction so concurrent writes cannot invalidate the check.
 
 ```text
 lib/
@@ -38,6 +38,7 @@ lib/
 │   └── sqflite_skill_repository.dart
 ├── services/
 │   ├── skill_database.dart
+│   ├── learning_sequence.dart
 │   └── prerequisite_validator.dart
 ├── screens/
 └── widgets/
@@ -70,9 +71,10 @@ PrerequisiteLink
   Do not allow self-links or links that would create a cycle; show a clear
   validation message and leave the existing map unchanged.
 - **View learning sequence:** Use a topological sort so prerequisites appear
-  before dependent skills. Use a consistent tie-breaker (for example, title)
-  when several skills are ready at the same time. Show understood status and
-  keep unrelated skills in the sequence.
+  before dependent skills. When several skills are ready at the same time,
+  order them by case-insensitive name, then ID. Include only the selected
+  target and its transitive prerequisites; exclude unrelated skills. Show
+  understood status.
 - **Mark understood:** Toggle understanding on an individual skill without
   changing its prerequisite links. Understanding a skill does not implicitly
   mark its prerequisites understood.
@@ -119,7 +121,8 @@ callers, and deleting a skill cascades to its prerequisite links.
 ## Implementation order
 
 1. Add skill and prerequisite-link models with SQLite mapping.
-2. Implement cycle-safe prerequisite updates and learning-order calculation.
+2. Implement cycle-safe prerequisite updates and target-specific topological
+   learning order.
 3. Add Riverpod state and the skill list/add/edit flow.
 4. Add the learning sequence and understood toggle.
 5. Cover graph rules, migration, persistence, and primary user flows with tests.

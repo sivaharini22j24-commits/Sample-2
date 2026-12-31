@@ -14,6 +14,9 @@ abstract interface class SkillRepository {
 
   Future<List<PrerequisiteLink>> getPrerequisiteLinksForSkill(String skillId);
 
+  /// Returns a deterministic learning order for the target and its prerequisites.
+  Future<List<Skill>> getLearningSequence(String targetSkillId);
+
   /// Returns false for a duplicate; throws a readable error for self-links or
   /// cycles.
   Future<bool> addPrerequisiteLink(PrerequisiteLink link);

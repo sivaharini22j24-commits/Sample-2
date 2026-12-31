@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/prerequisite_link.dart';
 import '../models/skill.dart';
+import '../services/learning_sequence.dart';
 import '../services/prerequisite_validator.dart';
 import 'skill_repository.dart';
 
@@ -67,6 +68,23 @@ class SqfliteSkillRepository implements SkillRepository {
       orderBy: 'prerequisite_id',
     );
     return rows.map(PrerequisiteLink.fromMap).toList(growable: false);
+  }
+
+  @override
+  Future<List<Skill>> getLearningSequence(String targetSkillId) async {
+    return _database.transaction((transaction) async {
+      final skillRows = await transaction.query(
+        'skills',
+        orderBy: 'name COLLATE NOCASE',
+      );
+      final prerequisiteRows = await transaction.query('skill_prerequisites');
+
+      return learningSequenceForTarget(
+        targetSkillId: targetSkillId,
+        skills: skillRows.map(Skill.fromMap),
+        prerequisiteLinks: prerequisiteRows.map(PrerequisiteLink.fromMap),
+      );
+    });
   }
 
   @override
